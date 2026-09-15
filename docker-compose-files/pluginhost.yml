@@ -17,7 +17,7 @@
 services:
   pluginhost-postgres:
     image: postgres:14
-    restart: always
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${PLUGINHOST_POSTGRES_USER}
       POSTGRES_PASSWORD: ${PLUGINHOST_POSTGRES_PASSWORD}
@@ -39,6 +39,7 @@ services:
 
   pluginhost-server:
     image: ${IMAGE_REGISTRY}/pluginhost-server:${PLUGINHOST_SERVER_TAG}
+    restart: unless-stopped
     ports:
       - "${PLUGINHOST_SERVER_PORT}:80"
     environment:
@@ -82,6 +83,7 @@ services:
 
   pluginhost-client:
     image: ${IMAGE_REGISTRY}/pluginhost-client:${PLUGINHOST_CLIENT_TAG}
+    restart: unless-stopped
     ports:
       - "${PLUGINHOST_CLIENT_PORT}:80"
     environment:

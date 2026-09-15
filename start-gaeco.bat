@@ -40,17 +40,50 @@ if errorlevel 1 (
   goto :EOF
 )
 
-REM === Step 1b: .env present? ===
-if not exist ".env" (
-  echo .env not found - creating it from .env.example ...
-  copy /y ".env.example" ".env" >nul
-  echo.
-  echo IMPORTANT: Please set the IMAGE_REGISTRY line in .env
-  echo          ^(e.g. IMAGE_REGISTRY=ghcr.io/your-org^).
-  echo Then start this script again.
+docker compose version >nul 2>nul
+if errorlevel 1 (
+  echo ERROR: "docker compose" ^(Compose V2^) is not available.
+  echo         Please update Docker Desktop and then run again.
   echo.
   pause
   goto :EOF
+)
+
+REM === Step 1b: .env present? ===
+if not exist ".env" (
+  if not exist ".env.example" (
+    echo ERROR: .env.example is missing - cannot create .env.
+    echo.
+    pause
+    goto :EOF
+  )
+  copy /y ".env.example" ".env" >nul
+  set "REG="
+  for /f "usebackq tokens=1,2 delims== " %%A in (`findstr /b /i /c:"IMAGE_REGISTRY=" ".env"`) do set "REG=%%B"
+  set "REG_OK=1"
+  if not defined REG set "REG_OK=0"
+  echo !REG! | findstr /i /c:"<org>" >nul && set "REG_OK=0"
+  if "!REG_OK!"=="0" (
+    echo ============================================================
+    echo   FIRST START: .env was just created from .env.example
+    echo ============================================================
+    echo.
+    echo   ACTION REQUIRED before this will work:
+    echo     1. Open .env in a text editor
+    echo     2. Set IMAGE_REGISTRY ^(e.g. IMAGE_REGISTRY=ghcr.io/your-org^)
+    echo     3. Save the file
+    echo.
+    echo   This script will now EXIT. Run it again after editing .env.
+    echo ============================================================
+    echo.
+    pause
+    goto :EOF
+  )
+  echo ============================================================
+  echo   FIRST START: .env was just created from .env.example
+  echo   Using the pre-configured registry: !REG!
+  echo ============================================================
+  echo.
 )
 
 REM === Step 1c: Read project name from .env (default: gaeco) ===
@@ -234,13 +267,20 @@ echo.
 
 REM === Step 8: Load demo data ===
 if /i "%DEMO%"=="Y" (
-  where python >nul 2>nul
-  if errorlevel 1 (
-    echo WARN: Python not found - demo data will be skipped.
-    echo       Load later with:  python demodata\setup-demo-data.py
+  findstr /b /c:"version https://git-lfs.github.com/spec" "demodata\IFC\ifc4_3.guideline" >nul 2>nul
+  if not errorlevel 1 (
+    echo WARN: Demo data files are Git LFS pointer stubs, not the actual content.
+    echo       Install Git LFS ^(https://git-lfs.com/^), then run "git lfs pull".
+    echo       Demo data will be skipped.
   ) else (
-    echo Loading demo data ...
-    python demodata\setup-demo-data.py
+    where python >nul 2>nul
+    if errorlevel 1 (
+      echo WARN: Python not found - demo data will be skipped.
+      echo       Load later with:  python demodata\setup-demo-data.py
+    ) else (
+      echo Loading demo data ...
+      python demodata\setup-demo-data.py
+    )
   )
   echo.
 )

@@ -20,7 +20,7 @@
 #   3. Ask: with demo data?
 #   4. On clean start: down -v + delete volume folder
 #   5. Stop old stack (different project name) + clean up network
-#   6. Start stack (docker compose up -d, without pull)
+#   6. Always pull the latest images, then start the stack
 #   7. Wait until ALL containers healthy + Keycloak realm reachable
 #   8. Optional: load demo data
 #   9. Open http://localhost:5000 in the browser
@@ -79,19 +79,35 @@ fi
 
 # === Step 1b: .env present? ===
 if [ ! -f ".env" ]; then
-  echo ".env not found - creating it from .env.example ..."
   if [ ! -f ".env.example" ]; then
     echo "ERROR: .env.example is missing - cannot create .env."
+    echo
     pause
     exit 1
   fi
   cp ".env.example" ".env"
+  REG="$(env_value IMAGE_REGISTRY || true)"
+  if [ -z "$REG" ] || printf '%s' "$REG" | grep -q '<org>'; then
+    echo "============================================================"
+    echo "  FIRST START: .env was just created from .env.example"
+    echo "============================================================"
+    echo
+    echo "  ACTION REQUIRED before this will work:"
+    echo "    1. Open .env in a text editor"
+    echo "    2. Set IMAGE_REGISTRY (e.g. IMAGE_REGISTRY=ghcr.io/your-org)"
+    echo "    3. Save the file"
+    echo
+    echo "  This script will now EXIT. Run it again after editing .env."
+    echo "============================================================"
+    echo
+    pause
+    exit 1
+  fi
+  echo "============================================================"
+  echo "  FIRST START: .env was just created from .env.example"
+  echo "  Using the pre-configured registry: $REG"
+  echo "============================================================"
   echo
-  echo "IMPORTANT: Please set the IMAGE_REGISTRY line in .env"
-  echo "         (e.g. IMAGE_REGISTRY=ghcr.io/your-org)."
-  echo "Then start this script again."
-  pause
-  exit 1
 fi
 
 # === Step 1c: Read project name from .env (default: gaeco) ===
@@ -170,10 +186,21 @@ if [ -n "$NET_PROJECT" ] && [ "$(printf '%s' "$NET_PROJECT" | tr '[:upper:]' '[:
   echo
 fi
 
-# === Step 6: Start stack (without pull - images are available locally) ===
-echo "Starting stack (docker compose up -d --pull never) ..."
+# === Step 6a: Always pull the latest images ===
+echo "Pulling latest images (docker compose pull) ..."
 echo
-docker compose up -d --pull never --remove-orphans
+if ! docker compose pull; then
+  echo
+  echo "WARN: \"docker compose pull\" failed (no registry login / offline?)."
+  echo "      Continuing with the locally available images."
+  echo "      Login if needed:  docker login <registry>"
+  echo
+fi
+
+# === Step 6b: Start stack ===
+echo "Starting stack (docker compose up -d) ..."
+echo
+docker compose up -d --remove-orphans
 DC_EXIT=$?
 echo
 
@@ -189,7 +216,7 @@ if [ "$DC_EXIT" -ne 0 ]; then
   echo "Next steps:"
   echo "  - View logs:   docker compose logs <service>"
   echo "  - On \"network ... incorrect label\": run this script with clean start."
-  echo "  - Missing an image? Check \"docker images\" (this repo deliberately does not pull)."
+  echo "  - Missing an image? Check \"docker images\" and the registry login."
   pause
   exit 1
 fi
@@ -283,19 +310,25 @@ echo
 
 # === Step 8: Load demo data ===
 if [ "$DEMO" = "Y" ] || [ "$DEMO" = "y" ]; then
-  if command -v python3 >/dev/null 2>&1; then
-    PY=python3
-  elif command -v python >/dev/null 2>&1; then
-    PY=python
+  if head -c 40 "demodata/IFC/ifc4_3.guideline" 2>/dev/null | grep -q "^version https://git-lfs.github.com/spec"; then
+    echo "WARN: Demo data files are Git LFS pointer stubs, not the actual content."
+    echo "      Install Git LFS (https://git-lfs.com/), then run \"git lfs pull\"."
+    echo "      Demo data will be skipped."
   else
-    PY=""
-  fi
-  if [ -z "$PY" ]; then
-    echo "WARN: Python not found - demo data will be skipped."
-    echo "      Load later with:  python3 demodata/setup-demo-data.py"
-  else
-    echo "Loading demo data ..."
-    "$PY" demodata/setup-demo-data.py
+    if command -v python3 >/dev/null 2>&1; then
+      PY=python3
+    elif command -v python >/dev/null 2>&1; then
+      PY=python
+    else
+      PY=""
+    fi
+    if [ -z "$PY" ]; then
+      echo "WARN: Python not found - demo data will be skipped."
+      echo "      Load later with:  python3 demodata/setup-demo-data.py"
+    else
+      echo "Loading demo data ..."
+      "$PY" demodata/setup-demo-data.py
+    fi
   fi
   echo
 fi

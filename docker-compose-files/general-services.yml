@@ -17,8 +17,9 @@
 services:
   gaeco-broker:
     image: apache/kafka:3.7.2
+    restart: unless-stopped
     ports:
-      - "9092:9092"      # external access (e.g. localhost:9092)
+      - "9092:9092" # external access (e.g. localhost:9092)
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: "broker,controller"
@@ -41,17 +42,24 @@ services:
     networks:
       - gaeco-network
     healthcheck:
-      test: ["CMD", "bash", "-c", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:29092 2>&1 | grep -q broker"]
+      test:
+        [
+          "CMD",
+          "bash",
+          "-c",
+          "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:29092 2>&1 | grep -q broker",
+        ]
       interval: 10s
       timeout: 10s
       retries: 50
 
   gaeco-minio:
-    image: minio/minio:RELEASE.2025-02-28T09-55-16Z-cpuv1
+    image: alpine/minio:RELEASE.2025-10-15T17-29-55Z
+    restart: unless-stopped
     command: server /data --console-address ":9001"
     ports:
-      - "${MINIO_API_PORT}:9000"       # S3 API
-      - "${MINIO_CONSOLE_PORT}:9001"   # Web console
+      - "${MINIO_API_PORT}:9000" # S3 API
+      - "${MINIO_CONSOLE_PORT}:9001" # Web console
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
@@ -65,13 +73,22 @@ services:
     networks:
       - gaeco-network
     healthcheck:
-      test: ["CMD", "bash", "-c", "timeout 2 bash -c '</dev/tcp/localhost/9000' 2>/dev/null && echo healthy"]
+      test:
+        [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--spider",
+          "http://localhost:9000/minio/health/live",
+        ]
       interval: 10s
       timeout: 5s
       retries: 50
 
   kafka-ui:
     image: provectuslabs/kafka-ui:v0.7.2
+    restart: unless-stopped
     ports:
       - "${KAFKA_UI_PORT}:8080"
     depends_on:
@@ -89,9 +106,9 @@ services:
 
   gaeco-monitor-aspire:
     image: mcr.microsoft.com/dotnet/aspire-dashboard:9.0
-    restart: always
+    restart: unless-stopped
     ports:
-      - "${ASPIRE_PORT}:18888"   # Dashboard UI (OTLP ingest runs internally on 18889)
+      - "${ASPIRE_PORT}:18888" # Dashboard UI (OTLP ingest runs internally on 18889)
     environment:
       DASHBOARD__FRONTEND__AUTHMODE: BrowserToken
       DASHBOARD__FRONTEND__BROWSERTOKEN: ${ASPIRE_TOKEN}

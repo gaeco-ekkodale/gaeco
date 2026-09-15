@@ -20,7 +20,7 @@ Usage (from the repository root):
 Data files live in two sub-folders next to this script:
     seed/   -> script-only seed data (pushed via API, not for manual upload)
     IBPDI/  -> standard files a user can also upload manually in the UI
-Ports match the defaults in .env.template (block 2, "API servers").
+Ports match the defaults in .env.example (block 2, "API servers").
 
 Output is intentionally quiet: only errors are printed while running, plus a
 short summary at the end. Run with --dry-run for a verbose step-by-step preview.
@@ -37,7 +37,7 @@ import urllib.request
 from urllib.error import HTTPError, URLError
 
 # =============================================================================
-# Configuration -- ports = defaults from .env.template (block 2)
+# Configuration -- ports = defaults from .env.example (block 2)
 # =============================================================================
 USECASE_BASE_URL = "http://localhost:5130"
 ACCESS_BASE_URL = "http://localhost:5131"
@@ -336,7 +336,7 @@ def upload_guideline(auth=None, dry_run=False):
             "application/json"
         )
 
-        # Wait for the response -- do NOT fire-and-forget here. IBPDI.json is
+        # Wait for the response -- do NOT fire-and-forget here. IBPDI.guideline is
         # ~1.5 MB and would be truncated under the 1 s fire-and-forget timeout
         # while the server reads/validates/stores it (TCP backpressure), so the
         # guideline never lands. A synchronous call transmits the full body and
@@ -551,7 +551,7 @@ def seed_instances(use_case_ids=None, auth=None, dry_run=False):
 
     classes = spec["classes"]          # class key -> guideline class name
     predicates = spec["predicates"]    # predicateUri per relation
-    # classificationId = identifier URI of the guideline class (from IBPDI/IBPDI.json).
+    # classificationId = identifier URI of the guideline class (from IBPDI/IBPDI.guideline).
     # Derived from 'classes' so that new classes only need to be added there.
     ONTOLOGY_BASE = "https://ibpdi.org/ontology/2.0"
     class_uri = {key: f"{ONTOLOGY_BASE}/{name}" for key, name in classes.items()}
@@ -573,7 +573,7 @@ def seed_instances(use_case_ids=None, auth=None, dry_run=False):
     # 1. Token (fetched centrally in main() and passed through here)
     if not auth:
         print("WARN No token -- instance seeding skipped.")
-        print("     Is Keycloak running? Does the seed user 'dummy'/'dummy' exist?")
+        print("     Is Keycloak running? Does the seed user 'admin'/'admin' exist?")
         return False
 
     # 2. Group GUID

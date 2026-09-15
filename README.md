@@ -32,12 +32,45 @@ no source code, only what is needed to run the platform.
 ## Prerequisites
 
 - **Docker** + **Docker Compose v2** (Docker Desktop on Windows/Mac is sufficient)
+- **[Git LFS](https://git-lfs.com/)** — the demo data's `.guideline` files are stored via LFS;
+  without it a clone yields ~130 byte pointer files instead of the real data. Install it
+  **before** cloning, or run `git lfs pull` afterwards.
+
+  ```bash
+  # Windows (winget)
+  winget install -e --id GitHub.GitLFS
+
+  # macOS (Homebrew)
+  brew install git-lfs
+
+  # Debian/Ubuntu
+  sudo apt install git-lfs
+
+  # after installing, once per machine
+  git lfs install
+  ```
+
+  After cloning, verify LFS actually resolved the files instead of leaving pointer stubs —
+  `demodata/IBPDI/IBPDI.guideline` should be about 1.4 MB; if it is ~130 bytes, LFS did not run
+  and you need to install it and run `git lfs pull`.
+
+- **Python 3.6+** — only needed to load the [demo data](#demo-data)
+  (`demodata/setup-demo-data.py` uses only the standard library). Without Python installed,
+  run it in a throwaway container instead:
+
+  ```bash
+  docker run --rm --network host -v ${PWD}:/work -w /work python:3.12-slim python demodata/setup-demo-data.py
+  ```
+
 - ~8 GB of free RAM for the full stack
 - Free ports (defaults, changeable in `.env`): see the table below
 
 ---
 
 ## Quick start
+
+Clone this repository first (Git LFS must be installed beforehand, see [Prerequisites](#prerequisites)),
+then `cd` into it before continuing below.
 
 ### Windows (recommended): a single double-click
 
@@ -48,18 +81,17 @@ Run `start-gaeco.bat`. The script asks interactively:
 
 After that it pulls the images, starts the stack (**images only, no build**), waits
 until everything is healthy, and opens http://localhost:5000. On the very first run it creates
-`.env` from the template – then enter the `IMAGE_REGISTRY` there and start again.
+`.env` from the template, which already ships with a working `IMAGE_REGISTRY` — no
+configuration needed unless you want to pull from your own registry instead.
 
 ### Manual (all platforms)
 
 ```bash
-# 1. Create configuration
+# 1. Create configuration (IMAGE_REGISTRY already comes pre-filled and usable;
+#    only change it in .env if you want to pull from a different registry)
 cp .env.example .env
 
-# 2. In .env, enter the registry organization (line IMAGE_REGISTRY)
-#    e.g.  IMAGE_REGISTRY=ghcr.io/<org>
-
-# 3. Start the stack
+# 2. Start the stack
 docker compose up -d
 
 # 4. Follow the logs (optional)
@@ -120,11 +152,11 @@ The repositories below are the source. Where the *images* come from is a separat
 | App Orchestrator | Discovers the client containers and registers them with the shell | [AppOrchestrator](https://github.com/gaeco-ekkodale/AppOrchestrator) |
 | Homepage | Start page and setup checklist | [Homepage](https://github.com/gaeco-ekkodale/Homepage) |
 | Platform Config | Upload and manage guideline and ontology | [PlatformConfig](https://github.com/gaeco-ekkodale/PlatformConfig) |
-| Guideline Service | Stores the classifications and their properties | [GuidelineService](https://github.com/gaeco-ekkodale/GuidelineService) |
-| Ontology Service | Stores the permitted relationships | [OntologyService](https://github.com/gaeco-ekkodale/OntologyService) |
-| UseCase Service | The working contexts | [UseCaseService](https://github.com/gaeco-ekkodale/UseCaseService) |
-| Access Service | Permissions per property, per user group, per UseCase | [AccessService](https://github.com/gaeco-ekkodale/AccessService) |
-| Instance Service | The data itself: instances and their relationships | [InstanceService](https://github.com/gaeco-ekkodale/InstanceService) |
+| Guideline Service | Stores the classifications and their properties | [GuidelineService](https://github.com/gaeco-ekkodale/Guideline-Service) |
+| Ontology Service | Stores the permitted relationships | [OntologyService](https://github.com/gaeco-ekkodale/Ontology-Service) |
+| UseCase Service | The working contexts | [UseCaseService](https://github.com/gaeco-ekkodale/UseCase-Service) |
+| Access Service | Permissions per property, per user group, per UseCase | [AccessService](https://github.com/gaeco-ekkodale/Access-Service) |
+| Instance Service | The data itself: instances and their relationships | [InstanceService](https://github.com/gaeco-ekkodale/Instance-Service) |
 
 **Tooling.** The guideline and ontology files that the platform runs on are produced by the
 Guideline Editor, not written by hand:

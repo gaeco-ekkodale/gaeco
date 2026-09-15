@@ -22,6 +22,7 @@
 services:
   homepage-client:
     image: ${IMAGE_REGISTRY}/homepage-client:${HOMEPAGE_CLIENT_TAG}
+    restart: unless-stopped
     ports:
       - "${HOMEPAGE_CLIENT_PORT}:80"
     environment:

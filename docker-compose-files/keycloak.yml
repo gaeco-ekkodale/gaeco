@@ -21,6 +21,7 @@
 services:
   keycloak-postgres:
     image: postgres:14
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${KEYCLOAK_POSTGRES_USER}
       POSTGRES_PASSWORD: ${KEYCLOAK_POSTGRES_PASSWORD}
@@ -48,7 +49,7 @@ services:
 
   keycloak-server:
     image: keycloak/keycloak:26.3
-    restart: always
+    restart: unless-stopped
     command: start --import-realm
     ports:
       - "${KEYCLOAK_PORT}:8080"

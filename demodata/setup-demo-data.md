@@ -76,8 +76,9 @@ It reads the JSON/TTL files in this folder and loads them via the service APIs
 3. **Guideline** → Guideline Service (`PUT /Guideline`, fire-and-forget)
 4. **Ontology** → Ontology Service (`POST /Ontology/turtle`, fire-and-forget)
 5. **Instance chain** → Instance Service (`POST /{useCaseId}/Instances` + `/relations`).
-   Creates **1 Portfolio → 3 Buildings → 1 Address each**, including relations
-   (`portfolioHasBuilding`, `addressHasBuilding`). See [Instance Seeding](#instance-seeding).
+   Creates **1 Portfolio → 3 Buildings → 1 Address, 1-2 Floors and 1-2 Spaces per floor each**
+   (17 instances total), including relations (`portfolioHasBuilding`, `addressHasBuilding`,
+   `buildingHasFloor`, `floorHasSpace`). See [Instance Seeding](#instance-seeding).
 
 ## Instance Seeding
 
@@ -85,7 +86,7 @@ Unlike the other steps, creating instances requires **authentication**
 and only works if **Keycloak** and the **Access Service** are running as well.
 The script handles this automatically:
 
-1. Obtains a token for the seed user **`dummy` / `dummy`** via a **password grant**
+1. Obtains a token for the seed user **`admin` / `admin`** via a **password grant**
    (client `plugin-host-client`, group `/Admin`) from Keycloak.
 2. Resolves the **Group GUID** of the group `/Admin` (Keycloak Admin API, otherwise a fallback).
 3. Creates **write access rights** for Portfolio/Building/Address (bound to the
@@ -112,30 +113,30 @@ The data is separated by purpose:
 The script additionally uploads the IBPDI files automatically, so the demo
 stays self-contained.
 
-| File                         | Content                                                    |
-|------------------------------|------------------------------------------------------------|
-| `seed/demo-usecases.json`    | 3 sample Use-Cases                                         |
-| `seed/demo-accessrights.json`| Sample access rights                                       |
-| `seed/demo-instances.json`   | Instance chain Portfolio → 3 Buildings → 3 Addresses       |
-| `IBPDI/IBPDI.json`           | IBPDI Guideline (export from the **Guideline Editor**)     |
-| `IBPDI/IBPDI.ttl`            | IBPDI Ontology / relations (Turtle, from the Editor)       |
-| `setup-demo-data.py`         | Load script                                                |
+| File | Content |
+| --- | --- |
+| `seed/demo-usecases.json` | 3 sample Use-Cases |
+| `seed/demo-accessrights.json` | Sample access rights |
+| `seed/demo-instances.json` | Instance chain Portfolio → 3 Buildings → 3 Addresses → 4 Floors → 6 Spaces |
+| `IBPDI/IBPDI.guideline` | IBPDI Guideline (export from the **Guideline Editor**) |
+| `IBPDI/IBPDI.ttl` | IBPDI Ontology / relations (Turtle, from the Editor) |
+| `setup-demo-data.py` | Load script |
 
-### Origin of `IBPDI/IBPDI.json` and `IBPDI/IBPDI.ttl`
+### Origin of `IBPDI/IBPDI.guideline` and `IBPDI/IBPDI.ttl`
 
 Both come from the **Guideline Editor** (`Guideline.Editor`, IBPDI export):
 
-- `IBPDI/IBPDI.json` = `Testdata/IBPDI/IBPDI.json`
+- `IBPDI/IBPDI.guideline` = `Testdata/IBPDI/IBPDI.json`
 - `IBPDI/IBPDI.ttl`  = `Testdata/IBPDI/IBPDI_Real_Estate_CDM_..._relations.ttl`
 
 They use the current IBPDI schema `https://ibpdi.org/ontology/2.0/`. To
 update them, re-export in the Editor and replace the two files here
-(keep the file names `IBPDI.json` / `IBPDI.ttl`).
+(keep the file names `IBPDI.guideline` / `IBPDI.ttl`).
 
 > **Note:** `demo-accessrights.json` uses the current schema
 > `ibpdi.org/ontology/2.0/` (class `Building`, properties `Name` / `BuildingCode`)
 > and is bound to the group `/Admin` — matching the new Guideline and the
-> seed user `dummy`.
+> seed user `admin`.
 
 ## Troubleshooting
 
