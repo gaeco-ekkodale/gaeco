@@ -1,0 +1,170 @@
+# Copyright (c) 2025 Ekkodale GmbH. All rights reserved.
+#
+# This file is part of the gaeco platform system.
+#
+# Use of this file is governed by the terms of the license
+# in LICENSE.md at the root of this repository.
+# Unauthorized copying, modification, distribution, or use of this file,
+# via any medium, is strictly prohibited except as expressly permitted
+# under that license.
+
+# =============================================================================
+# APP: IFClite — fast browser IFC viewer (LTplus-AG/ifc-lite, MPL-2.0, WebGPU) for published
+# IFC models (+ MFE client, the viewer "3D (IFClite)" and the format viewer "IFC (IFClite)")
+# -----------------------------------------------------------------------------
+# Reads the use case, state and access topics with its client app-ifc-lite and writes nothing
+# to the graph. The PlatformConfig Server creates the client in local mode, with the secret
+# PLATFORMCONFIG_LOCAL_CLIENT_SECRET. Needs the IFC Importer (its IFC files in the gaeco-s3
+# bucket IFCLITE_S3_BUCKETS), a use case assigned to app-ifc-lite and a browser with WebGPU.
+# ifc-lite-viewer is the render engine the plugins frame: only the Plugin Host and the app
+# client may frame it.
+# =============================================================================
+services:
+  ifc-lite-postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${IFCLITE_POSTGRES_PASSWORD}
+      POSTGRES_USER: ifclite
+      POSTGRES_DB: ifclite
+    ports:
+      - "127.0.0.1:${IFCLITE_POSTGRES_PORT}:5432"
+    volumes:
+      - type: bind
+        source: ${VOLUME_BASE_PATH}/ifclite/postgres/
+        target: /var/lib/postgresql
+        bind:
+          create_host_path: true
+    networks:
+      - ifclite-internal
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-h", "127.0.0.1", "-d", "ifclite", "-U", "ifclite"]
+      interval: 10s
+      timeout: 5s
+      retries: 50
+      start_period: 30s
+
+  ifc-lite-viewer:
+    image: ${IMAGE_REGISTRY}/ifc-lite-viewer:${IFCLITE_VIEWER_TAG}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${IFCLITE_VIEWER_PORT}:80"
+    environment:
+      # Only the Plugin Host and the app client on its own port may frame and drive the viewer.
+      IFCLITE_GAECO_ORIGINS: http://localhost:${PLUGINHOST_CLIENT_PORT},http://localhost:${IFCLITE_CLIENT_PORT}
+      # The viewer loads models only from the signed URLs of the IFClite server.
+      IFCLITE_MODEL_ORIGINS: http://localhost:${IFCLITE_SERVER_PORT}
+      IFCLITE_ALLOW_HTTP: "true"
+    networks:
+      - ifclite-internal
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ifc-lite-server:
+    image: ${IMAGE_REGISTRY}/ifc-lite-server:${IFCLITE_SERVER_TAG}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${IFCLITE_SERVER_PORT}:80"
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT}
+      # Kafka login with the client app-ifc-lite.
+      KEYCLOAK_CLIENT_ID: app-ifc-lite
+      KEYCLOAK_CLIENT_SECRET: ${PLATFORMCONFIG_LOCAL_CLIENT_SECRET}
+      DOTNET_gcServer: "0"
+      DOTNET_GCConserveMemory: "5"
+      MALLOC_ARENA_MAX: "2"
+      Database__Host: ifc-lite-postgres
+      Database__Port: 5432
+      Database__Name: ifclite
+      Database__User: ifclite
+      Database__Password: ${IFCLITE_POSTGRES_PASSWORD}
+      Keycloak__ServerUrl: ${KEYCLOAK_BACKEND_URL}
+      Keycloak__Realm: ${KEYCLOAK_REALM}
+      Keycloak__Authority: ${KEYCLOAK_BROWSER_URL}/realms/${KEYCLOAK_REALM}
+      Kafka__Address: ${KAFKA_ADDRESS}
+      Kafka__TokenEndpoint: ${KEYCLOAK_BACKEND_URL}/realms/${KEYCLOAK_REALM}/protocol/openid-connect/token
+      # The IFC archive of the IFC Importer in gaeco-s3.
+      ObjectStorage__ServiceUrl: ${S3_ADDRESS}
+      ObjectStorage__AccessKey: ${S3_ACCESS_KEY}
+      ObjectStorage__SecretKey: ${S3_SECRET_KEY}
+      ObjectStorage__AllowedBuckets: ${IFCLITE_S3_BUCKETS}
+      Viewer__ViewerUrl: http://localhost:${IFCLITE_VIEWER_PORT}
+    depends_on:
+      ifc-lite-postgres:
+        condition: service_healthy
+      gaeco-broker:
+        condition: service_healthy
+    networks:
+      - ifclite-internal
+      - gaeco-network
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/80 && echo -e 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && cat <&3 | grep -q '200 OK'"]
+      interval: 10s
+      timeout: 5s
+      retries: 50
+    labels:
+      app.client: "app-ifc-lite"
+      app.client.secret: ${PLATFORMCONFIG_LOCAL_CLIENT_SECRET}
+      app.client.kafka: "true"
+
+  ifc-lite-client:
+    image: ${IMAGE_REGISTRY}/ifc-lite-client:${IFCLITE_CLIENT_TAG}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${IFCLITE_CLIENT_PORT}:80"
+    environment:
+      VITE_API_URL: http://localhost:${IFCLITE_SERVER_PORT}
+    networks:
+      - gaeco-network
+    labels:
+      app.client: "app-ifc-lite"
+      app.mfe.displayName: "IFClite"
+      app.mfe.description: "Schneller IFC-Viewer im Browser (WebGPU) für veröffentlichte IFC-Modelle; zeigt gewählte Bauteile im Modell"
+      app.mfe.iconPath: "/ifclite.svg"
+      app.mfe.entrypointPath: "/assets/remoteEntry.js"
+      app.mfe.exposedModule: "IfcLiteApp"
+      app.mfe.route: "${IFCLITE_MOUNT_ROUTE}"
+
+  # The same image as the viewer "3D (IFClite)" for IFC nodes, buildings and IFC file references.
+  ifc-lite-node-viewer:
+    image: ${IMAGE_REGISTRY}/ifc-lite-client:${IFCLITE_CLIENT_TAG}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${IFCLITE_NODE_VIEWER_PORT}:80"
+    environment:
+      VITE_API_URL: http://localhost:${IFCLITE_SERVER_PORT}
+    networks:
+      - gaeco-network
+    labels:
+      app.client: "app-ifc-lite"
+      app.mfe.entrypointPath: "/assets/remoteEntry.js"
+      app.mfe.exposedModule: "IfcLiteViewer"
+      app.mfe.viewer.title: "3D (IFClite)"
+      app.mfe.viewer.classifications: "https://identifier.buildingsmart.org/uri/buildingsmart/ifc/*,https://ibpdi.org/ontology/2.0/Building,https://gaeco.ekkodale.com/ontology/mont#IfcFileResource"
+      # The models stay loaded while the user moves through the building.
+      app.mfe.viewer.keepMounted: "true"
+
+  # The same image as the format viewer "IFC (IFClite)" for IFC files other apps pass on.
+  ifc-lite-file-viewer:
+    image: ${IMAGE_REGISTRY}/ifc-lite-client:${IFCLITE_CLIENT_TAG}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${IFCLITE_FILE_VIEWER_PORT}:80"
+    environment:
+      VITE_API_URL: http://localhost:${IFCLITE_SERVER_PORT}
+    networks:
+      - gaeco-network
+    labels:
+      app.client: "app-ifc-lite"
+      app.mfe.entrypointPath: "/assets/remoteEntry.js"
+      app.mfe.exposedModule: "IfcLiteFileViewer"
+      app.mfe.viewer.title: "IFC (IFClite)"
+      app.mfe.viewer.formats: "ifc"
+
+networks:
+  ifclite-internal:
+  gaeco-network:
+    name: gaeco-local

@@ -1,14 +1,97 @@
-[
-  {
-    "name": "Building Energy Management",
-    "description": "Comprehensive building energy management use case for monitoring and optimizing energy consumption in commercial buildings. Includes sensor data integration, energy efficiency analysis, and sustainability reporting."
+{
+  "_comment": "Use cases of the operator showcase, next to the full use case Demo: the same shared graph, seen through the rights of each. seed.py creates each use case, gives its group and the group Admin exactly these rules (Access Service rules: a guideline rule holds for every class without a nearer rule, a class rule for the class and the classes below it, a property rule for one property of one class; the nearest wins, the default is None), assigns the use case to the listed app clients that exist, and creates the group and its user in Keycloak when DEMO_KEYCLOAK_ADMIN_USER and DEMO_KEYCLOAK_ADMIN_PASSWORD are set. guideline is the guideline's name in the Access Service; rules of a guideline no package has uploaded are left out. class and property take the prefixes below; properties lists several properties of one class with the same right.",
+
+  "prefixes": {
+    "ibpdi:": "https://ibpdi.org/ontology/2.0/",
+    "ifc:": "https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/",
+    "ifcprop:": "https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/prop/",
+    "mont:": "https://gaeco.ekkodale.com/ontology/mont#"
   },
-  {
-    "name": "Facility Maintenance Planning",
-    "description": "Digital facility maintenance planning and scheduling system for proactive maintenance management. Covers equipment monitoring, maintenance scheduling, and resource allocation."
-  },
-  {
-    "name": "Space Utilization Analytics",
-    "description": "Analytics platform for space utilization optimization in office buildings. Includes occupancy monitoring, space planning, and workplace efficiency analysis."
-  }
-]
+
+  "userPassword": "gaeco-demo",
+
+  "useCases": [
+    {
+      "name": "Facility Management",
+      "description": "Operator showcase: rooms and maintenance of the buildings, without energy and sensor data.",
+      "group": "Facility Management",
+      "user": { "username": "fm@demo.local", "firstName": "Frieda", "lastName": "Facility" },
+      "apps": ["app-bcf-maint", "app-room-booking", "app-aasx", "app-ifc-lite", "app-map-viewer"],
+      "rules": [
+        { "guideline": "IBPDI", "class": "ibpdi:Portfolio", "right": "Read" },
+        { "guideline": "IBPDI", "class": "ibpdi:Portfolio", "properties": ["ibpdi:Portfolio/MarketValue"], "right": "None" },
+        { "guideline": "IBPDI", "class": "ibpdi:Building", "right": "Read" },
+        { "guideline": "IBPDI", "class": "ibpdi:Building", "properties": ["ibpdi:Building/EnergyEfficiencyClass"], "right": "None" },
+        { "guideline": "IBPDI", "class": "ibpdi:Address", "right": "Read" },
+        { "guideline": "IBPDI", "class": "ibpdi:Floor", "right": "Write" },
+        { "guideline": "IBPDI", "class": "ibpdi:Space", "right": "Write" },
+        { "guideline": "ifc4_3", "class": "ifc:IfcRoot", "right": "Read" },
+        { "guideline": "ifc4_3", "class": "ifc:IfcSpace", "right": "Write" },
+        { "guideline": "ifc4_3", "class": "ifc:IfcDistributionControlElement", "right": "None" },
+        { "guideline": "ifc4_3", "class": "ifc:IfcTaskMAINTENANCE", "right": "Write" },
+        { "guideline": "ifc4_3", "class": "ifc:IfcProjectOrderMAINTENANCEWORKORDER", "right": "Write" },
+        { "guideline": "blink-maintenance", "right": "Write" },
+        { "guideline": "mont-bcf", "right": "Write" },
+        { "guideline": "mont-aas", "right": "Read" },
+        { "guideline": "mont-ifcfile", "right": "Read" }
+      ]
+    },
+    {
+      "name": "Energie & ESG",
+      "description": "Operator showcase: energy, ESG figures and data points of the buildings; building and rooms read-only.",
+      "group": "Energie und ESG",
+      "user": { "username": "energie@demo.local", "firstName": "Emil", "lastName": "Energie" },
+      "apps": ["app-iot-mqtt", "app-bac-twin", "app-schema2graph", "app-ifc-lite", "app-map-viewer"],
+      "rules": [
+        { "guideline": "IBPDI", "class": "ibpdi:Portfolio", "right": "Read" },
+        { "guideline": "IBPDI", "class": "ibpdi:Building", "right": "Read" },
+        { "guideline": "IBPDI", "class": "ibpdi:Building", "properties": ["ibpdi:Building/EnergyEfficiencyClass"], "right": "Write" },
+        { "guideline": "IBPDI", "class": "ibpdi:Address", "right": "Read" },
+        { "guideline": "IBPDI", "class": "ibpdi:Floor", "right": "Read" },
+        { "guideline": "IBPDI", "class": "ibpdi:Space", "right": "Read" },
+        { "guideline": "IBPDI", "class": "ibpdi:SustainabilityIndicator", "right": "Write" },
+        { "guideline": "IBPDI", "class": "ibpdi:GhgEmission", "right": "Write" },
+        { "guideline": "IBPDI", "class": "ibpdi:EmissionFactor", "right": "Write" },
+        { "guideline": "IBPDI", "class": "ibpdi:OperationalMeasurement", "right": "Write" },
+        { "guideline": "IBPDI", "class": "ibpdi:ElectricalMeter", "right": "Write" },
+        { "guideline": "IBPDI", "class": "ibpdi:ThermalMeter", "right": "Write" },
+        { "guideline": "IBPDI", "class": "ibpdi:GasMeter", "right": "Write" },
+        { "guideline": "IBPDI", "class": "ibpdi:WaterMeter", "right": "Write" },
+        { "guideline": "ifc4_3", "class": "ifc:IfcSpatialElement", "right": "Read" },
+        { "guideline": "ifc4_3", "class": "ifc:IfcBuilding", "properties": ["ifcprop:NetFloorArea"], "right": "Write" },
+        { "guideline": "ifc4_3", "class": "ifc:IfcBuildingStorey", "properties": ["ifcprop:NetFloorArea"], "right": "Write" },
+        { "guideline": "ifc4_3", "class": "ifc:IfcDistributionElement", "right": "Read" },
+        { "guideline": "ifc4_3", "class": "ifc:IfcSensor", "right": "Write" },
+        { "guideline": "mont-iot", "right": "Write" },
+        { "guideline": "mont-bactwin", "right": "Write" },
+        { "guideline": "mont-s223", "right": "Read" },
+        { "guideline": "mont-schema2graph", "right": "Read" },
+        { "guideline": "mont-ifcfile", "right": "Read" }
+      ]
+    },
+    {
+      "name": "Externe Planung",
+      "description": "Operator showcase: the IFC model read-only for external planners, without addresses, owner and maintenance.",
+      "group": "Externe Planung",
+      "user": { "username": "planer@demo.local", "firstName": "Paula", "lastName": "Planer" },
+      "apps": ["app-ifc-lite"],
+      "rules": [
+        { "guideline": "IBPDI", "class": "ibpdi:Building", "properties": ["ibpdi:Building/Name", "ibpdi:Building/BuildingCode", "ibpdi:Building/ConstructionYear"], "right": "Read" },
+        { "guideline": "ifc4_3", "class": "ifc:IfcRoot", "right": "Read" },
+        { "guideline": "ifc4_3", "class": "ifc:IfcBuilding", "properties": [
+            "ifcprop:AddressLines", "ifcprop:Country", "ifcprop:ElectronicMailAddresses", "ifcprop:FacsimileNumbers",
+            "ifcprop:InternalLocation", "ifcprop:MessagingIDs", "ifcprop:PagerNumber", "ifcprop:PostalBox", "ifcprop:PostalCode",
+            "ifcprop:Purpose", "ifcprop:Region", "ifcprop:TelephoneNumbers", "ifcprop:Town", "ifcprop:UserDefinedPurpose",
+            "ifcprop:WWWHomePageURL"], "right": "None" },
+        { "guideline": "ifc4_3", "class": "ifc:IfcSite", "properties": [
+            "ifcprop:AddressLines", "ifcprop:Country", "ifcprop:ElectronicMailAddresses", "ifcprop:FacsimileNumbers",
+            "ifcprop:InternalLocation", "ifcprop:MessagingIDs", "ifcprop:PagerNumber", "ifcprop:PostalBox", "ifcprop:PostalCode",
+            "ifcprop:Purpose", "ifcprop:Region", "ifcprop:TelephoneNumbers", "ifcprop:Town", "ifcprop:UserDefinedPurpose",
+            "ifcprop:WWWHomePageURL"], "right": "None" },
+        { "guideline": "ifc4_3", "class": "ifc:IfcTaskMAINTENANCE", "right": "None" },
+        { "guideline": "ifc4_3", "class": "ifc:IfcProjectOrderMAINTENANCEWORKORDER", "right": "None" },
+        { "guideline": "mont-ifcfile", "right": "Read" }
+      ]
+    }
+  ]
+}

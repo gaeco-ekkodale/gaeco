@@ -26,7 +26,10 @@ REM   4. On clean start: down -v + delete volume folder
 REM   5. Stop old stack (different project name) + clean up network
 REM   6. Always pull the latest images, then start the stack
 REM   7. Wait until ALL containers healthy + Keycloak realm reachable
-REM   8. Optional: load demo data
+REM   8. Upload the base models of demodata\models\, in one container that
+REM      ends again (docker-compose-files\demodata.yml). With demo
+REM      data a second run of the seed also sets up use case "Demo",
+REM      rights, app assignments and the demo graph
 REM   9. Open http://localhost:5000 in the browser
 REM ============================================================
 
@@ -100,7 +103,7 @@ echo.
 
 REM === Step 2: Ask for clean start ===
 echo WARNING: A clean start deletes ALL local data
-echo          ^(databases, MinIO, Keycloak users, ...^).
+echo          ^(databases, Kafka topics, S3, Keycloak users, ...^).
 set /p CLEAN=Clean start? Stop the stack and delete all volumes? (Y/N):
 set "CLEAN=%CLEAN:~0,1%"
 echo.
@@ -183,6 +186,8 @@ if not "%DC_EXIT%"=="0" (
   echo   - View logs:   docker compose logs ^<service^>
   echo   - On "network ... incorrect label": run this script with clean start.
   echo   - Missing an image? Check "docker images" and the registry login.
+  echo   - On "all predefined address pools have been fully subnetted": Docker has no networks left;
+  echo     remove unused ones with "docker network prune" or leave apps out in docker-compose.yml.
   echo.
   pause
   goto :EOF
@@ -202,11 +207,12 @@ set /a WAIT_TRIES=0
 :health_loop
 docker compose ps -a --format "{{.Service}}: {{.Status}}" > "%TEMP%\gaeco_ps.txt" 2>nul
 
-REM (a) Hard errors -> abort immediately.
-findstr /i /c:"unhealthy" /c:"Exited" /c:"Restarting" "%TEMP%\gaeco_ps.txt" >nul && (
+REM (a) Hard errors -> abort immediately. One-shot jobs that ended with "Exited (0)" are fine.
+findstr /i /c:"unhealthy" /c:"Exited" /c:"Restarting" "%TEMP%\gaeco_ps.txt" | findstr /v /c:"Exited (0)" > "%TEMP%\gaeco_ps_bad.txt"
+for %%S in ("%TEMP%\gaeco_ps_bad.txt") do if %%~zS GTR 0 (
   echo.
   echo ERROR: At least one container did not become healthy:
-  findstr /i /c:"unhealthy" /c:"Exited" /c:"Restarting" "%TEMP%\gaeco_ps.txt"
+  type "%TEMP%\gaeco_ps_bad.txt"
   echo.
   echo Check logs: docker compose logs ^<service^>
   pause
@@ -265,38 +271,43 @@ goto :EOF
 echo Success: Stack healthy and Keycloak realm '!KEYCLOAK_REALM!' reachable.
 echo.
 
-REM === Step 8: Load demo data ===
-if /i "%DEMO%"=="Y" (
-  findstr /b /c:"version https://git-lfs.github.com/spec" "demodata\IFC\ifc4_3.guideline" >nul 2>nul
-  if not errorlevel 1 (
-    echo WARN: Demo data files are Git LFS pointer stubs, not the actual content.
-    echo       Install Git LFS ^(https://git-lfs.com/^), then run "git lfs pull".
-    echo       Demo data will be skipped.
-  ) else (
-    where python >nul 2>nul
-    if errorlevel 1 (
-      echo WARN: Python not found - demo data will be skipped.
-      echo       Load later with:  python demodata\setup-demo-data.py
-    ) else (
-      echo Loading demo data ...
-      python demodata\setup-demo-data.py
-    )
-  )
+REM === Step 8: Base models, demo data ===
+REM "seed.py models" uploads the models of demodata\models\ (IBPDI, Brick, IFC 4.3, gaeco
+REM links). Without their ontologies the event router refuses every relation, so it
+REM always runs. It runs first also for the demo seed: the Kafka client app-demodata
+REM of the seed is created when the AppOrchestrator reports the seed container, which
+REM it does when a container ends, so the client exists from the second run on.
+REM Running the seed again changes nothing.
+echo Uploading the base models of demodata\models\ ...
+docker compose --profile demodata run --rm demodata-loader python -u seed.py models
+if errorlevel 1 (
   echo.
+  echo WARN: The base models were not uploaded, see above. Without them the event
+  echo       router refuses every relation. Upload them again with:
+  echo       docker compose --profile demodata run --rm demodata-loader python -u seed.py models
 )
+echo.
+if /i not "%DEMO%"=="Y" goto open_browser
+
+:seed_demo
+echo Seeding the demo data ^(details: demodata\setup-demo-data.md^) ...
+docker compose --profile demodata run --rm demodata-loader
+if errorlevel 1 (
+  echo.
+  echo WARN: The demo seed failed, see above. Run it again with:
+  echo       docker compose --profile demodata run --rm demodata-loader
+)
+echo.
 
 REM === Step 9: Open app in browser ===
+:open_browser
 echo Opening http://localhost:5000 in the browser ...
 start "" "http://localhost:5000"
-
 echo.
+echo Log in to the Plugin Host with the demo user admin / admin.
+echo.
+
 echo Done.
-if /i "%CLEAN%"=="Y" (
-  echo.
-  echo After a clean start, log in to the Plugin Host with the demo user:
-  echo     username: admin
-  echo     password: admin
-)
 echo.
 pause
 goto :EOF

@@ -27,7 +27,7 @@
   "oauth2DevicePollingInterval" : 5,
   "enabled" : true,
   "sslRequired" : "external",
-  "registrationAllowed" : true,
+  "registrationAllowed" : false,
   "registrationEmailAsUsername" : false,
   "rememberMe" : true,
   "verifyEmail" : false,
@@ -78,14 +78,14 @@
       "attributes" : { }
     } ],
     "client" : {
-      "plugin-host-server" : [ {
+      "core-plugin-host-server" : [ {
         "id" : "0fb0fb87-2b45-471d-830f-e36c8b2c33c3",
         "name" : "admin",
         "description" : "",
         "composite" : true,
         "composites" : {
           "client" : {
-            "plugin-host-server" : [ "user" ]
+            "core-plugin-host-server" : [ "user" ]
           }
         },
         "clientRole" : true,
@@ -100,14 +100,14 @@
         "containerId" : "298dd166-4793-49c7-a85b-8398b9e83f4f",
         "attributes" : { }
       } ],
-      "app-homepage" : [ {
+      "core-homepage" : [ {
         "id" : "6fa63030-8778-449e-bf81-e669ddbdf0e3",
         "name" : "admin",
         "description" : "",
         "composite" : true,
         "composites" : {
           "client" : {
-            "app-homepage" : [ "user" ]
+            "core-homepage" : [ "user" ]
           }
         },
         "clientRole" : true,
@@ -291,7 +291,7 @@
         "attributes" : { }
       } ],
       "security-admin-console" : [ ],
-      "app-usecase" : [ {
+      "core-use-case" : [ {
         "id" : "1256acb3-6ae2-496b-a72c-f20e1a0556ae",
         "name" : "user",
         "description" : "",
@@ -306,14 +306,14 @@
         "composite" : true,
         "composites" : {
           "client" : {
-            "app-usecase" : [ "user" ]
+            "core-use-case" : [ "user" ]
           }
         },
         "clientRole" : true,
         "containerId" : "51fa523b-a130-4666-af9a-ccdbd39e8a8b",
         "attributes" : { }
       } ],
-      "plugin-host-client" : [ {
+      "core-plugin-host-client" : [ {
         "id" : "ff820dd4-2520-483a-8e7a-0ef33c26236b",
         "name" : "user",
         "description" : "",
@@ -328,7 +328,7 @@
         "composite" : true,
         "composites" : {
           "client" : {
-            "plugin-host-client" : [ "user" ]
+            "core-plugin-host-client" : [ "user" ]
           }
         },
         "clientRole" : true,
@@ -345,13 +345,13 @@
         "containerId" : "eaf0494f-8f34-48c9-a0bb-b85237ed1372",
         "attributes" : { }
       } ],
-      "app-platformconfig" : [ {
+      "core-platform-config" : [ {
         "id" : "03271b64-d00c-4127-b053-39d6b3191b0b",
         "name" : "user",
         "description" : "",
         "composite" : false,
         "clientRole" : true,
-        "containerId" : "8ecbe0c9-6457-4e18-8633-7e43132d58a5",
+        "containerId" : "9d3e5a71-0b6c-4f28-8e14-7a2f6c9b3d05",
         "attributes" : { }
       }, {
         "id" : "3e44c333-7b40-4e8a-b514-db38334c7a79",
@@ -360,21 +360,21 @@
         "composite" : true,
         "composites" : {
           "client" : {
-            "app-platformconfig" : [ "user" ]
+            "core-platform-config" : [ "user" ]
           }
         },
         "clientRole" : true,
-        "containerId" : "8ecbe0c9-6457-4e18-8633-7e43132d58a5",
+        "containerId" : "9d3e5a71-0b6c-4f28-8e14-7a2f6c9b3d05",
         "attributes" : { }
       } ],
-      "app-access" : [ {
+      "core-access" : [ {
         "id" : "fd6b5aba-fe01-436a-9518-269e7821f5b7",
         "name" : "admin",
         "description" : "",
         "composite" : true,
         "composites" : {
           "client" : {
-            "app-access" : [ "user" ]
+            "core-access" : [ "user" ]
           }
         },
         "clientRole" : true,
@@ -412,7 +412,7 @@
         "containerId" : "4af33df5-5210-493d-ab5e-cc64f1684222",
         "attributes" : { }
       } ],
-      "app-instance" : [ {
+      "core-instance" : [ {
         "id" : "e3e79e33-2061-486e-a01b-71819bf6620b",
         "name" : "user",
         "description" : "",
@@ -427,7 +427,7 @@
         "composite" : true,
         "composites" : {
           "client" : {
-            "app-instance" : [ "user" ]
+            "core-instance" : [ "user" ]
           }
         },
         "clientRole" : true,
@@ -519,15 +519,36 @@
     "attributes" : { },
     "realmRoles" : [ ],
     "clientRoles" : {
-      "plugin-host-server" : [ "admin" ],
-      "app-homepage" : [ "admin" ],
-      "app-platformconfig" : [ "admin" ],
-      "app-access" : [ "admin" ],
-      "app-usecase" : [ "admin" ],
+      "core-plugin-host-server" : [ "admin" ],
+      "core-homepage" : [ "admin" ],
+      "core-platform-config" : [ "admin" ],
+      "core-access" : [ "admin" ],
+      "core-use-case" : [ "admin" ],
       "app-orchestrator" : [ "admin" ],
-      "plugin-host-client" : [ "admin" ],
-      "app-instance" : [ "admin" ]
+      "core-plugin-host-client" : [ "admin" ],
+      "core-instance" : [ "admin" ]
     }
+  }, {
+    "name" : "Facility Management",
+    "path" : "/Facility Management",
+    "subGroups" : [ ],
+    "attributes" : { },
+    "realmRoles" : [ ],
+    "clientRoles" : { }
+  }, {
+    "name" : "Energie und ESG",
+    "path" : "/Energie und ESG",
+    "subGroups" : [ ],
+    "attributes" : { },
+    "realmRoles" : [ ],
+    "clientRoles" : { }
+  }, {
+    "name" : "Externe Planung",
+    "path" : "/Externe Planung",
+    "subGroups" : [ ],
+    "attributes" : { },
+    "realmRoles" : [ ],
+    "clientRoles" : { }
   } ],
   "defaultRole" : {
     "id" : "4fe82702-dd77-4e72-9377-6cf248b0b3be",
@@ -591,12 +612,12 @@
     "groups" : [ "/Admin" ]
   }, {
     "id" : "56545303-7eb6-41b7-8016-38a5f31dd224",
-    "username" : "service-account-app-access",
+    "username" : "service-account-core-access",
     "emailVerified" : false,
     "enabled" : true,
     "createdTimestamp" : 1785394180334,
     "totp" : false,
-    "serviceAccountClientId" : "app-access",
+    "serviceAccountClientId" : "core-access",
     "credentials" : [ ],
     "disableableCredentialTypes" : [ ],
     "requiredActions" : [ ],
@@ -608,12 +629,12 @@
     "groups" : [ ]
   }, {
     "id" : "cc078bb1-031b-40d3-a68a-7715b49427cf",
-    "username" : "service-account-app-instance",
+    "username" : "service-account-core-instance",
     "emailVerified" : false,
     "enabled" : true,
     "createdTimestamp" : 1785396738055,
     "totp" : false,
-    "serviceAccountClientId" : "app-instance",
+    "serviceAccountClientId" : "core-instance",
     "credentials" : [ ],
     "disableableCredentialTypes" : [ ],
     "requiredActions" : [ ],
@@ -624,19 +645,76 @@
     "notBefore" : 0,
     "groups" : [ ]
   }, {
-    "id" : "a5752467-fcd1-4797-9759-8ebc4a2ab3d6",
-    "username" : "service-account-plugin-host-server",
+    "id" : "269e4323-b701-4367-97bc-0170c67fa132",
+    "username" : "service-account-core-event-router",
     "emailVerified" : false,
     "enabled" : true,
-    "createdTimestamp" : 1754661280437,
+    "createdTimestamp" : 1794578000000,
     "totp" : false,
-    "serviceAccountClientId" : "plugin-host-server",
+    "serviceAccountClientId" : "core-event-router",
+    "credentials" : [ ],
+    "disableableCredentialTypes" : [ ],
+    "requiredActions" : [ ],
+    "realmRoles" : [ "default-roles-gaeco" ],
+    "notBefore" : 0,
+    "groups" : [ ]
+  }, {
+    "id" : "bdc3a737-cbb1-4312-a034-cdbe1dc3d046",
+    "username" : "service-account-core-guideline",
+    "emailVerified" : false,
+    "enabled" : true,
+    "createdTimestamp" : 1794578000000,
+    "totp" : false,
+    "serviceAccountClientId" : "core-guideline",
+    "credentials" : [ ],
+    "disableableCredentialTypes" : [ ],
+    "requiredActions" : [ ],
+    "realmRoles" : [ "default-roles-gaeco" ],
+    "notBefore" : 0,
+    "groups" : [ ]
+  }, {
+    "id" : "1d72712a-8a5c-4f9b-aeab-f035a3305385",
+    "username" : "service-account-core-ontology",
+    "emailVerified" : false,
+    "enabled" : true,
+    "createdTimestamp" : 1794578000000,
+    "totp" : false,
+    "serviceAccountClientId" : "core-ontology",
+    "credentials" : [ ],
+    "disableableCredentialTypes" : [ ],
+    "requiredActions" : [ ],
+    "realmRoles" : [ "default-roles-gaeco" ],
+    "notBefore" : 0,
+    "groups" : [ ]
+  }, {
+    "id" : "c4717374-392e-4d96-b70b-fe3973831431",
+    "username" : "service-account-core-use-case",
+    "emailVerified" : false,
+    "enabled" : true,
+    "createdTimestamp" : 1794578000000,
+    "totp" : false,
+    "serviceAccountClientId" : "core-use-case",
+    "credentials" : [ ],
+    "disableableCredentialTypes" : [ ],
+    "requiredActions" : [ ],
+    "realmRoles" : [ "default-roles-gaeco" ],
+    "notBefore" : 0,
+    "groups" : [ ]
+  }, {
+    "id" : "6f0c2b7e-4d91-4a3e-9b58-2e7c1d0a9f64",
+    "username" : "service-account-core-platform-config",
+    "emailVerified" : false,
+    "enabled" : true,
+    "createdTimestamp" : 1794990000000,
+    "totp" : false,
+    "serviceAccountClientId" : "core-platform-config",
     "credentials" : [ ],
     "disableableCredentialTypes" : [ ],
     "requiredActions" : [ ],
     "realmRoles" : [ "default-roles-gaeco" ],
     "clientRoles" : {
-      "realm-management" : [ "realm-admin" ]
+      "realm-management" : [ "realm-admin" ],
+      "core-platform-config" : [ "admin" ]
     },
     "notBefore" : 0,
     "groups" : [ ]
@@ -649,6 +727,50 @@
     "account" : [ {
       "client" : "account-console",
       "roles" : [ "manage-account", "view-groups" ]
+    }, {
+      "client" : "core-plugin-host-client",
+      "roles" : [ "manage-account", "view-profile" ]
+    }, {
+      "client" : "core-plugin-host-server",
+      "roles" : [ "manage-account", "view-profile" ]
+    } ],
+    "realm-management" : [ {
+      "client" : "core-access",
+      "roles" : [ "query-groups", "view-users" ]
+    }, {
+      "client" : "core-instance",
+      "roles" : [ "query-groups", "view-users" ]
+    }, {
+      "client" : "core-platform-config",
+      "roles" : [ "realm-admin" ]
+    } ],
+    "core-plugin-host-server" : [ {
+      "client" : "core-plugin-host-client",
+      "roles" : [ "admin", "user" ]
+    } ],
+    "core-access" : [ {
+      "clientScope" : "app-roles",
+      "roles" : [ "admin", "user" ]
+    } ],
+    "core-homepage" : [ {
+      "clientScope" : "app-roles",
+      "roles" : [ "admin", "user" ]
+    } ],
+    "core-instance" : [ {
+      "clientScope" : "app-roles",
+      "roles" : [ "admin", "user" ]
+    } ],
+    "app-orchestrator" : [ {
+      "clientScope" : "app-roles",
+      "roles" : [ "admin", "user" ]
+    } ],
+    "core-platform-config" : [ {
+      "clientScope" : "app-roles",
+      "roles" : [ "admin", "user" ]
+    } ],
+    "core-use-case" : [ {
+      "clientScope" : "app-roles",
+      "roles" : [ "admin", "user" ]
     } ]
   },
   "clients" : [ {
@@ -762,7 +884,7 @@
     "optionalClientScopes" : [ "address", "phone", "offline_access", "organization", "microprofile-jwt" ]
   }, {
     "id" : "80ef9c1a-c8b4-42a4-ade7-6987eb3375c3",
-    "clientId" : "app-access",
+    "clientId" : "core-access",
     "name" : "Access-Rights",
     "description" : "",
     "rootUrl" : "",
@@ -797,13 +919,91 @@
       "backchannel.logout.revoke.offline.tokens" : "false"
     },
     "authenticationFlowBindingOverrides" : { },
-    "fullScopeAllowed" : true,
+    "fullScopeAllowed" : false,
     "nodeReRegistrationTimeout" : -1,
-    "defaultClientScopes" : [ "web-origins", "service_account", "acr", "roles", "profile", "groups", "basic", "email" ],
+    "defaultClientScopes" : [ "web-origins", "service_account", "acr", "roles", "profile", "groups", "basic", "email", "kc-admin-api" ],
+    "optionalClientScopes" : [ "address", "phone", "offline_access", "organization", "microprofile-jwt" ]
+  }, {
+    "id" : "9d3e5a71-0b6c-4f28-8e14-7a2f6c9b3d05",
+    "clientId" : "core-platform-config",
+    "name" : "PlatformConfig Server",
+    "description" : "Registers the apps of the environment: admin of the realm, of Kafka and of the Guideline and Ontology Service",
+    "rootUrl" : "",
+    "adminUrl" : "",
+    "baseUrl" : "",
+    "surrogateAuthRequired" : false,
+    "enabled" : true,
+    "alwaysDisplayInConsole" : false,
+    "clientAuthenticatorType" : "client-secret",
+    "secret" : "Vq3mZ8rT2kLw9XnB4pYc7HdE1sJf6GaU",
+    "redirectUris" : [ ],
+    "webOrigins" : [ ],
+    "notBefore" : 0,
+    "bearerOnly" : false,
+    "consentRequired" : false,
+    "standardFlowEnabled" : false,
+    "implicitFlowEnabled" : false,
+    "directAccessGrantsEnabled" : false,
+    "serviceAccountsEnabled" : true,
+    "publicClient" : false,
+    "frontchannelLogout" : false,
+    "protocol" : "openid-connect",
+    "attributes" : {
+      "realm_client" : "false",
+      "oidc.ciba.grant.enabled" : "false",
+      "client.secret.creation.time" : "1794990000",
+      "backchannel.logout.session.required" : "true",
+      "standard.token.exchange.enabled" : "false",
+      "post.logout.redirect.uris" : "+",
+      "oauth2.device.authorization.grant.enabled" : "false",
+      "display.on.consent.screen" : "false",
+      "backchannel.logout.revoke.offline.tokens" : "false"
+    },
+    "authenticationFlowBindingOverrides" : { },
+    "fullScopeAllowed" : false,
+    "nodeReRegistrationTimeout" : -1,
+    "protocolMappers" : [ {
+      "name" : "audience core-plugin-host-server",
+      "protocol" : "openid-connect",
+      "protocolMapper" : "oidc-audience-mapper",
+      "consentRequired" : false,
+      "config" : {
+        "included.client.audience" : "core-plugin-host-server",
+        "id.token.claim" : "false",
+        "lightweight.claim" : "false",
+        "access.token.claim" : "true",
+        "introspection.token.claim" : "true"
+      }
+    }, {
+      "name" : "audience core-guideline",
+      "protocol" : "openid-connect",
+      "protocolMapper" : "oidc-audience-mapper",
+      "consentRequired" : false,
+      "config" : {
+        "included.client.audience" : "core-guideline",
+        "id.token.claim" : "false",
+        "lightweight.claim" : "false",
+        "access.token.claim" : "true",
+        "introspection.token.claim" : "true"
+      }
+    }, {
+      "name" : "audience core-ontology",
+      "protocol" : "openid-connect",
+      "protocolMapper" : "oidc-audience-mapper",
+      "consentRequired" : false,
+      "config" : {
+        "included.client.audience" : "core-ontology",
+        "id.token.claim" : "false",
+        "lightweight.claim" : "false",
+        "access.token.claim" : "true",
+        "introspection.token.claim" : "true"
+      }
+    } ],
+    "defaultClientScopes" : [ "web-origins", "service_account", "acr", "roles", "profile", "basic", "email", "kc-admin-api" ],
     "optionalClientScopes" : [ "address", "phone", "offline_access", "organization", "microprofile-jwt" ]
   }, {
     "id" : "51ecfda5-2c01-4fac-a0bc-1cdd8a6190e5",
-    "clientId" : "app-homepage",
+    "clientId" : "core-homepage",
     "name" : "Homepage",
     "description" : "",
     "rootUrl" : "",
@@ -838,13 +1038,13 @@
       "backchannel.logout.revoke.offline.tokens" : "false"
     },
     "authenticationFlowBindingOverrides" : { },
-    "fullScopeAllowed" : true,
+    "fullScopeAllowed" : false,
     "nodeReRegistrationTimeout" : -1,
     "defaultClientScopes" : [ "web-origins", "acr", "roles", "profile", "groups", "basic", "email" ],
     "optionalClientScopes" : [ "address", "phone", "offline_access", "organization", "microprofile-jwt" ]
   }, {
     "id" : "d5fdc37d-d466-443e-81db-678493257c0c",
-    "clientId" : "app-instance",
+    "clientId" : "core-instance",
     "name" : "Instances",
     "description" : "",
     "rootUrl" : "",
@@ -879,9 +1079,9 @@
       "backchannel.logout.revoke.offline.tokens" : "false"
     },
     "authenticationFlowBindingOverrides" : { },
-    "fullScopeAllowed" : true,
+    "fullScopeAllowed" : false,
     "nodeReRegistrationTimeout" : -1,
-    "defaultClientScopes" : [ "web-origins", "service_account", "acr", "roles", "profile", "groups", "basic", "email" ],
+    "defaultClientScopes" : [ "web-origins", "service_account", "acr", "roles", "profile", "groups", "basic", "email", "kc-admin-api" ],
     "optionalClientScopes" : [ "address", "phone", "offline_access", "organization", "microprofile-jwt" ]
   }, {
     "id" : "4af33df5-5210-493d-ab5e-cc64f1684222",
@@ -919,54 +1119,13 @@
       "backchannel.logout.revoke.offline.tokens" : "false"
     },
     "authenticationFlowBindingOverrides" : { },
-    "fullScopeAllowed" : true,
-    "nodeReRegistrationTimeout" : -1,
-    "defaultClientScopes" : [ "web-origins", "acr", "roles", "profile", "groups", "basic", "email" ],
-    "optionalClientScopes" : [ "address", "phone", "offline_access", "organization", "microprofile-jwt" ]
-  }, {
-    "id" : "8ecbe0c9-6457-4e18-8633-7e43132d58a5",
-    "clientId" : "app-platformconfig",
-    "name" : "Platform Config",
-    "description" : "",
-    "rootUrl" : "",
-    "adminUrl" : "",
-    "baseUrl" : "",
-    "surrogateAuthRequired" : false,
-    "enabled" : true,
-    "alwaysDisplayInConsole" : false,
-    "clientAuthenticatorType" : "client-secret",
-    "secret" : "JX6bNJVwhorzvTSRf0nGVHkxSOSlk8Fi",
-    "redirectUris" : [ "/*" ],
-    "webOrigins" : [ ],
-    "notBefore" : 0,
-    "bearerOnly" : false,
-    "consentRequired" : false,
-    "standardFlowEnabled" : false,
-    "implicitFlowEnabled" : true,
-    "directAccessGrantsEnabled" : true,
-    "serviceAccountsEnabled" : false,
-    "publicClient" : false,
-    "frontchannelLogout" : false,
-    "protocol" : "openid-connect",
-    "attributes" : {
-      "realm_client" : "false",
-      "oidc.ciba.grant.enabled" : "false",
-      "client.secret.creation.time" : "1785388110",
-      "backchannel.logout.session.required" : "true",
-      "standard.token.exchange.enabled" : "false",
-      "post.logout.redirect.uris" : "+",
-      "oauth2.device.authorization.grant.enabled" : "false",
-      "display.on.consent.screen" : "false",
-      "backchannel.logout.revoke.offline.tokens" : "false"
-    },
-    "authenticationFlowBindingOverrides" : { },
-    "fullScopeAllowed" : true,
+    "fullScopeAllowed" : false,
     "nodeReRegistrationTimeout" : -1,
     "defaultClientScopes" : [ "web-origins", "acr", "roles", "profile", "groups", "basic", "email" ],
     "optionalClientScopes" : [ "address", "phone", "offline_access", "organization", "microprofile-jwt" ]
   }, {
     "id" : "51fa523b-a130-4666-af9a-ccdbd39e8a8b",
-    "clientId" : "app-usecase",
+    "clientId" : "core-use-case",
     "name" : "UseCases",
     "description" : "",
     "rootUrl" : "",
@@ -985,7 +1144,7 @@
     "standardFlowEnabled" : false,
     "implicitFlowEnabled" : true,
     "directAccessGrantsEnabled" : true,
-    "serviceAccountsEnabled" : false,
+    "serviceAccountsEnabled" : true,
     "publicClient" : false,
     "frontchannelLogout" : true,
     "protocol" : "openid-connect",
@@ -1002,9 +1161,135 @@
       "backchannel.logout.revoke.offline.tokens" : "false"
     },
     "authenticationFlowBindingOverrides" : { },
-    "fullScopeAllowed" : true,
+    "fullScopeAllowed" : false,
     "nodeReRegistrationTimeout" : -1,
-    "defaultClientScopes" : [ "web-origins", "acr", "roles", "profile", "groups", "basic", "email" ],
+    "defaultClientScopes" : [ "web-origins", "service_account", "acr", "roles", "profile", "groups", "basic", "email" ],
+    "optionalClientScopes" : [ "address", "phone", "offline_access", "organization", "microprofile-jwt" ]
+  }, {
+    "id" : "0ec6719e-4eee-4207-aa56-d3cc8b7e69e2",
+    "clientId" : "core-guideline",
+    "name" : "Guidelines",
+    "description" : "",
+    "rootUrl" : "",
+    "adminUrl" : "",
+    "baseUrl" : "",
+    "surrogateAuthRequired" : false,
+    "enabled" : true,
+    "alwaysDisplayInConsole" : false,
+    "clientAuthenticatorType" : "client-secret",
+    "secret" : "FD1VrPKcAO5JAeqC25mKjwaRjnZMrTul",
+    "redirectUris" : [ "/*" ],
+    "webOrigins" : [ "" ],
+    "notBefore" : 0,
+    "bearerOnly" : false,
+    "consentRequired" : false,
+    "standardFlowEnabled" : false,
+    "implicitFlowEnabled" : true,
+    "directAccessGrantsEnabled" : true,
+    "serviceAccountsEnabled" : true,
+    "publicClient" : false,
+    "frontchannelLogout" : true,
+    "protocol" : "openid-connect",
+    "attributes" : {
+      "realm_client" : "false",
+      "oidc.ciba.grant.enabled" : "false",
+      "client.secret.creation.time" : "1785398371",
+      "backchannel.logout.session.required" : "true",
+      "standard.token.exchange.enabled" : "false",
+      "frontchannel.logout.session.required" : "true",
+      "post.logout.redirect.uris" : "+",
+      "oauth2.device.authorization.grant.enabled" : "false",
+      "display.on.consent.screen" : "false",
+      "backchannel.logout.revoke.offline.tokens" : "false"
+    },
+    "authenticationFlowBindingOverrides" : { },
+    "fullScopeAllowed" : false,
+    "nodeReRegistrationTimeout" : -1,
+    "defaultClientScopes" : [ "web-origins", "service_account", "acr", "roles", "profile", "groups", "basic", "email" ],
+    "optionalClientScopes" : [ "address", "phone", "offline_access", "organization", "microprofile-jwt" ]
+  }, {
+    "id" : "98185d1b-3274-4d44-b74a-662fe2e95f13",
+    "clientId" : "core-ontology",
+    "name" : "Ontologies",
+    "description" : "",
+    "rootUrl" : "",
+    "adminUrl" : "",
+    "baseUrl" : "",
+    "surrogateAuthRequired" : false,
+    "enabled" : true,
+    "alwaysDisplayInConsole" : false,
+    "clientAuthenticatorType" : "client-secret",
+    "secret" : "NKksUtQTvEhDlsgqrLYft4a0hABFmLct",
+    "redirectUris" : [ "/*" ],
+    "webOrigins" : [ "" ],
+    "notBefore" : 0,
+    "bearerOnly" : false,
+    "consentRequired" : false,
+    "standardFlowEnabled" : false,
+    "implicitFlowEnabled" : true,
+    "directAccessGrantsEnabled" : true,
+    "serviceAccountsEnabled" : true,
+    "publicClient" : false,
+    "frontchannelLogout" : true,
+    "protocol" : "openid-connect",
+    "attributes" : {
+      "realm_client" : "false",
+      "oidc.ciba.grant.enabled" : "false",
+      "client.secret.creation.time" : "1785398371",
+      "backchannel.logout.session.required" : "true",
+      "standard.token.exchange.enabled" : "false",
+      "frontchannel.logout.session.required" : "true",
+      "post.logout.redirect.uris" : "+",
+      "oauth2.device.authorization.grant.enabled" : "false",
+      "display.on.consent.screen" : "false",
+      "backchannel.logout.revoke.offline.tokens" : "false"
+    },
+    "authenticationFlowBindingOverrides" : { },
+    "fullScopeAllowed" : false,
+    "nodeReRegistrationTimeout" : -1,
+    "defaultClientScopes" : [ "web-origins", "service_account", "acr", "roles", "profile", "groups", "basic", "email" ],
+    "optionalClientScopes" : [ "address", "phone", "offline_access", "organization", "microprofile-jwt" ]
+  }, {
+    "id" : "34eb1761-3a90-49b8-9b13-aea038664ab9",
+    "clientId" : "core-event-router",
+    "name" : "Event Router",
+    "description" : "",
+    "rootUrl" : "",
+    "adminUrl" : "",
+    "baseUrl" : "",
+    "surrogateAuthRequired" : false,
+    "enabled" : true,
+    "alwaysDisplayInConsole" : false,
+    "clientAuthenticatorType" : "client-secret",
+    "secret" : "Pq7Lr2Vx9KdT4mWz6YbN3HcJ8sFgA5Ue",
+    "redirectUris" : [ "/*" ],
+    "webOrigins" : [ "" ],
+    "notBefore" : 0,
+    "bearerOnly" : false,
+    "consentRequired" : false,
+    "standardFlowEnabled" : false,
+    "implicitFlowEnabled" : true,
+    "directAccessGrantsEnabled" : true,
+    "serviceAccountsEnabled" : true,
+    "publicClient" : false,
+    "frontchannelLogout" : true,
+    "protocol" : "openid-connect",
+    "attributes" : {
+      "realm_client" : "false",
+      "oidc.ciba.grant.enabled" : "false",
+      "client.secret.creation.time" : "1785398371",
+      "backchannel.logout.session.required" : "true",
+      "standard.token.exchange.enabled" : "false",
+      "frontchannel.logout.session.required" : "true",
+      "post.logout.redirect.uris" : "+",
+      "oauth2.device.authorization.grant.enabled" : "false",
+      "display.on.consent.screen" : "false",
+      "backchannel.logout.revoke.offline.tokens" : "false"
+    },
+    "authenticationFlowBindingOverrides" : { },
+    "fullScopeAllowed" : false,
+    "nodeReRegistrationTimeout" : -1,
+    "defaultClientScopes" : [ "web-origins", "service_account", "acr", "roles", "profile", "groups", "basic", "email" ],
     "optionalClientScopes" : [ "address", "phone", "offline_access", "organization", "microprofile-jwt" ]
   }, {
     "id" : "eaf0494f-8f34-48c9-a0bb-b85237ed1372",
@@ -1037,7 +1322,7 @@
     "optionalClientScopes" : [ "address", "phone", "offline_access", "organization", "microprofile-jwt" ]
   }, {
     "id" : "0cc40a0a-4e57-46eb-b8a5-325fdf269085",
-    "clientId" : "plugin-host-client",
+    "clientId" : "core-plugin-host-client",
     "name" : "Plugin-Host-Client",
     "description" : "",
     "rootUrl" : "",
@@ -1071,9 +1356,22 @@
       "backchannel.logout.revoke.offline.tokens" : "false"
     },
     "authenticationFlowBindingOverrides" : { },
-    "fullScopeAllowed" : true,
+    "fullScopeAllowed" : false,
     "nodeReRegistrationTimeout" : -1,
     "protocolMappers" : [ {
+      "id" : "87711104-6cb4-4b47-b7ca-bbeba0177662",
+      "name" : "audience core-plugin-host-server",
+      "protocol" : "openid-connect",
+      "protocolMapper" : "oidc-audience-mapper",
+      "consentRequired" : false,
+      "config" : {
+        "included.client.audience" : "core-plugin-host-server",
+        "id.token.claim" : "false",
+        "lightweight.claim" : "false",
+        "access.token.claim" : "true",
+        "introspection.token.claim" : "true"
+      }
+    }, {
       "id" : "66786a37-cbdd-4c09-918a-edfec006e6ed",
       "name" : "audience resolve",
       "protocol" : "openid-connect",
@@ -1113,14 +1411,14 @@
         "access.token.claim" : "true",
         "claim.name" : "resource_access.${client_id}.roles",
         "jsonType.label" : "String",
-        "usermodel.clientRoleMapping.clientId" : "plugin-host-client"
+        "usermodel.clientRoleMapping.clientId" : "core-plugin-host-client"
       }
     } ],
-    "defaultClientScopes" : [ "web-origins", "acr", "profile", "groups", "basic", "email" ],
+    "defaultClientScopes" : [ "web-origins", "acr", "profile", "groups", "basic", "email", "app-roles" ],
     "optionalClientScopes" : [ "address", "phone", "offline_access", "organization", "microprofile-jwt" ]
   }, {
     "id" : "298dd166-4793-49c7-a85b-8398b9e83f4f",
-    "clientId" : "plugin-host-server",
+    "clientId" : "core-plugin-host-server",
     "name" : "Plugin Host Server",
     "description" : "",
     "rootUrl" : "",
@@ -1139,7 +1437,7 @@
     "standardFlowEnabled" : false,
     "implicitFlowEnabled" : true,
     "directAccessGrantsEnabled" : true,
-    "serviceAccountsEnabled" : true,
+    "serviceAccountsEnabled" : false,
     "publicClient" : false,
     "frontchannelLogout" : true,
     "protocol" : "openid-connect",
@@ -1156,10 +1454,10 @@
       "backchannel.logout.revoke.offline.tokens" : "false"
     },
     "authenticationFlowBindingOverrides" : { },
-    "fullScopeAllowed" : true,
+    "fullScopeAllowed" : false,
     "nodeReRegistrationTimeout" : -1,
-    "defaultClientScopes" : [ "web-origins", "service_account", "acr", "roles", "profile", "groups", "basic", "email" ],
-    "optionalClientScopes" : [ "address", "phone", "offline_access", "organization", "microprofile-jwt" ]
+    "defaultClientScopes" : [ "web-origins", "acr", "roles", "profile", "groups", "basic", "email", "app-roles" ],
+    "optionalClientScopes" : [ "address", "phone", "offline_access", "organization", "microprofile-jwt", "app-audiences" ]
   }, {
     "id" : "316bd6bb-7294-47ed-8258-277a08e89d50",
     "clientId" : "realm-management",
@@ -1238,8 +1536,208 @@
     } ],
     "defaultClientScopes" : [ "web-origins", "acr", "roles", "profile", "basic", "email" ],
     "optionalClientScopes" : [ "address", "phone", "offline_access", "organization", "microprofile-jwt" ]
+  }, {
+    "clientId" : "app-aasx-basyx-ui",
+    "name" : "AASX BaSyx Web UI",
+    "description" : "BaSyx Web UI of the AASX app (authorization code + PKCE).",
+    "enabled" : true,
+    "protocol" : "openid-connect",
+    "publicClient" : true,
+    "standardFlowEnabled" : true,
+    "implicitFlowEnabled" : false,
+    "directAccessGrantsEnabled" : false,
+    "serviceAccountsEnabled" : false,
+    "frontchannelLogout" : true,
+    "redirectUris" : [
+      "http://localhost:3011/*"
+    ],
+    "webOrigins" : [
+      "http://localhost:3011"
+    ],
+    "attributes" : {
+      "pkce.code.challenge.method" : "S256",
+      "post.logout.redirect.uris" : "http://localhost:3011/*"
+    },
+    "protocolMappers" : [
+      {
+        "name" : "audience app-aasx",
+        "protocol" : "openid-connect",
+        "protocolMapper" : "oidc-audience-mapper",
+        "consentRequired" : false,
+        "config" : {
+          "included.client.audience" : "app-aasx",
+          "id.token.claim" : "false",
+          "access.token.claim" : "true",
+          "introspection.token.claim" : "true"
+        }
+      }
+    ]
+  }, {
+    "clientId" : "app-aasx-mcp",
+    "name" : "AASX aas-mcp-server",
+    "description" : "Sign-in of the SAP aas-mcp-server instances of the AASX app (FastMCP OIDCProxy).",
+    "enabled" : true,
+    "protocol" : "openid-connect",
+    "publicClient" : false,
+    "clientAuthenticatorType" : "client-secret",
+    "secret" : "aasx-mcp-local-secret",
+    "standardFlowEnabled" : true,
+    "implicitFlowEnabled" : false,
+    "directAccessGrantsEnabled" : false,
+    "serviceAccountsEnabled" : false,
+    "frontchannelLogout" : true,
+    "redirectUris" : [
+      "http://localhost:8095/auth/callback",
+      "http://localhost:8096/auth/callback"
+    ],
+    "attributes" : {
+      "pkce.code.challenge.method" : "S256"
+    },
+    "protocolMappers" : [
+      {
+        "name" : "audience app-aasx",
+        "protocol" : "openid-connect",
+        "protocolMapper" : "oidc-audience-mapper",
+        "consentRequired" : false,
+        "config" : {
+          "included.client.audience" : "app-aasx",
+          "id.token.claim" : "false",
+          "access.token.claim" : "true",
+          "introspection.token.claim" : "true"
+        }
+      }
+    ]
   } ],
   "clientScopes" : [ {
+    "name" : "kc-admin-api",
+    "description" : "Puts the audience of the Keycloak Admin REST API into the token",
+    "protocol" : "openid-connect",
+    "attributes" : {
+      "include.in.token.scope" : "true",
+      "display.on.consent.screen" : "false"
+    },
+    "protocolMappers" : [ {
+      "name" : "admin-api-audience",
+      "protocol" : "openid-connect",
+      "protocolMapper" : "oidc-admin-api-audience-mapper",
+      "consentRequired" : false,
+      "config" : {
+        "lightweight.claim" : "true",
+        "introspection.token.claim" : "true",
+        "access.token.claim" : "true"
+      }
+    } ]
+  }, {
+    "name" : "mcp",
+    "description" : "Puts the MCP service (app-mcp) into aud; it only accepts tokens that carry it. Optional scope of every new client, so MCP clients that log in via CIMD can request it",
+    "protocol" : "openid-connect",
+    "attributes" : {
+      "include.in.token.scope" : "true",
+      "display.on.consent.screen" : "false"
+    },
+    "protocolMappers" : [ {
+      "name" : "audience app-mcp",
+      "protocol" : "openid-connect",
+      "protocolMapper" : "oidc-audience-mapper",
+      "consentRequired" : false,
+      "config" : {
+        "included.custom.audience" : "app-mcp",
+        "id.token.claim" : "false",
+        "lightweight.claim" : "false",
+        "access.token.claim" : "true",
+        "introspection.token.claim" : "true"
+      }
+    } ]
+  }, {
+    "name" : "app-roles",
+    "description" : "Roles of the gaeco apps in the PluginHost's tokens: the licence (aud) in the user token, the app's roles in the exchanged token",
+    "protocol" : "openid-connect",
+    "attributes" : {
+      "include.in.token.scope" : "false",
+      "display.on.consent.screen" : "false"
+    }
+  }, {
+    "name" : "app-audiences",
+    "description" : "Audiences of the gaeco app servers in the tokens the PluginHost exchanges for its plugins",
+    "protocol" : "openid-connect",
+    "attributes" : {
+      "include.in.token.scope" : "false",
+      "display.on.consent.screen" : "false"
+    },
+    "protocolMappers" : [ {
+      "name" : "audience core-access",
+      "protocol" : "openid-connect",
+      "protocolMapper" : "oidc-audience-mapper",
+      "consentRequired" : false,
+      "config" : {
+        "included.client.audience" : "core-access",
+        "id.token.claim" : "false",
+        "lightweight.claim" : "false",
+        "access.token.claim" : "true",
+        "introspection.token.claim" : "true"
+      }
+    }, {
+      "name" : "audience core-event-router",
+      "protocol" : "openid-connect",
+      "protocolMapper" : "oidc-audience-mapper",
+      "consentRequired" : false,
+      "config" : {
+        "included.client.audience" : "core-event-router",
+        "id.token.claim" : "false",
+        "lightweight.claim" : "false",
+        "access.token.claim" : "true",
+        "introspection.token.claim" : "true"
+      }
+    }, {
+      "name" : "audience core-guideline",
+      "protocol" : "openid-connect",
+      "protocolMapper" : "oidc-audience-mapper",
+      "consentRequired" : false,
+      "config" : {
+        "included.client.audience" : "core-guideline",
+        "id.token.claim" : "false",
+        "lightweight.claim" : "false",
+        "access.token.claim" : "true",
+        "introspection.token.claim" : "true"
+      }
+    }, {
+      "name" : "audience core-instance",
+      "protocol" : "openid-connect",
+      "protocolMapper" : "oidc-audience-mapper",
+      "consentRequired" : false,
+      "config" : {
+        "included.client.audience" : "core-instance",
+        "id.token.claim" : "false",
+        "lightweight.claim" : "false",
+        "access.token.claim" : "true",
+        "introspection.token.claim" : "true"
+      }
+    }, {
+      "name" : "audience core-ontology",
+      "protocol" : "openid-connect",
+      "protocolMapper" : "oidc-audience-mapper",
+      "consentRequired" : false,
+      "config" : {
+        "included.client.audience" : "core-ontology",
+        "id.token.claim" : "false",
+        "lightweight.claim" : "false",
+        "access.token.claim" : "true",
+        "introspection.token.claim" : "true"
+      }
+    }, {
+      "name" : "audience core-use-case",
+      "protocol" : "openid-connect",
+      "protocolMapper" : "oidc-audience-mapper",
+      "consentRequired" : false,
+      "config" : {
+        "included.client.audience" : "core-use-case",
+        "id.token.claim" : "false",
+        "lightweight.claim" : "false",
+        "access.token.claim" : "true",
+        "introspection.token.claim" : "true"
+      }
+    } ]
+  }, {
     "id" : "8dd92f72-f9a4-4796-a635-918bd4b941d8",
     "name" : "email",
     "description" : "OpenID Connect built-in scope: email",
@@ -1892,7 +2390,7 @@
     } ]
   } ],
   "defaultDefaultClientScopes" : [ "role_list", "saml_organization", "profile", "email", "roles", "web-origins", "acr", "basic", "groups" ],
-  "defaultOptionalClientScopes" : [ "offline_access", "address", "phone", "microprofile-jwt", "organization" ],
+  "defaultOptionalClientScopes" : [ "offline_access", "address", "phone", "microprofile-jwt", "organization", "mcp" ],
   "browserSecurityHeaders" : {
     "contentSecurityPolicyReportOnly" : "",
     "xContentTypeOptions" : "nosniff",
@@ -2723,9 +3221,34 @@
   "verifiableCredentialsEnabled" : false,
   "adminPermissionsEnabled" : false,
   "clientProfiles" : {
-    "profiles" : [ ]
+    "profiles" : [ {
+      "name" : "mcp-claude",
+      "description" : "Client ID Metadata Documents (KC_FEATURES=cimd) of Claude Code and Claude Desktop: id on claude.ai, callback on claude.ai or loopback",
+      "executors" : [ {
+        "executor" : "client-id-metadata-document",
+        "configuration" : {
+          "cimd-allow-http-scheme" : false,
+          "cimd-allow-permitted-domains" : [ "claude.ai", "localhost", "127.0.0.1" ],
+          "cimd-restrict-same-domain" : false,
+          "only-allow-confidential-client" : false,
+          "accept-public-client-with-confidential-client-only-grant" : true
+        }
+      } ]
+    } ]
   },
   "clientPolicies" : {
-    "policies" : [ ]
+    "policies" : [ {
+      "name" : "mcp-cimd",
+      "description" : "A client_id that is an https URL on claude.ai is a Client ID Metadata Document",
+      "enabled" : true,
+      "conditions" : [ {
+        "condition" : "client-id-uri",
+        "configuration" : {
+          "client-id-uri-scheme" : [ "https" ],
+          "client-id-uri-allow-permitted-domains" : [ "claude.ai" ]
+        }
+      } ],
+      "profiles" : [ "mcp-claude" ]
+    } ]
   }
 }

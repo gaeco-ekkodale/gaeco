@@ -9,59 +9,54 @@
 # under that license.
 
 # =============================================================================
-# Keycloak — Identity Provider (OAuth2/OIDC) + Postgres
+# Keycloak — identity provider (OAuth2/OIDC) + Postgres
 # =============================================================================
-# The "gaeco" realm is imported from keycloak/gaeco-realm.json on first start.
+# Imports two realms on the first start, each only while it does not exist yet:
+#   gaeco         keycloak/gaeco-realm.json: platform clients, roles, user admin/admin
+#   orchestrator  keycloak/orchestrator-realm.json: the AppOrchestrator's login at the
+#                 Plugin Host; its placeholders come from the environment below
 #
-# IMPORTANT (token issuer): KC_HOSTNAME is set FIXED to the browser URL so that
-# all parties see the same issuer. Backends reach Keycloak via
-# host.docker.internal (host-published port); but the issuer of the issued
-# tokens always remains ${KEYCLOAK_BROWSER_URL}. → Verify on the first real run.
+# The issuer is always the browser URL (KC_HOSTNAME). Backchannel URLs (keys, token
+# endpoint) follow the request host, so containers use keycloak-server:8080.
 # =============================================================================
 services:
   keycloak-postgres:
-    image: postgres:14
+    image: postgres:18
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${KEYCLOAK_POSTGRES_USER}
       POSTGRES_PASSWORD: ${KEYCLOAK_POSTGRES_PASSWORD}
       POSTGRES_DB: ${KEYCLOAK_POSTGRES_DATABASE}
     volumes:
+      # PostgreSQL 18 keeps its data in /var/lib/postgresql/18/docker: mount the parent.
       - type: bind
         source: ${VOLUME_BASE_PATH}/keycloak/postgres
-        target: /var/lib/postgresql/data
+        target: /var/lib/postgresql
     networks:
       - keycloak-internal
     healthcheck:
-      test:
-        [
-          "CMD",
-          "pg_isready",
-          "-q",
-          "-d",
-          "${KEYCLOAK_POSTGRES_DATABASE}",
-          "-U",
-          "${KEYCLOAK_POSTGRES_USER}",
-        ]
-      interval: 10s
+      test: ["CMD", "pg_isready", "-q", "-d", "${KEYCLOAK_POSTGRES_DATABASE}", "-U", "${KEYCLOAK_POSTGRES_USER}"]
+      start_period: 5m
+      start_interval: 2s
+      interval: 5m
       timeout: 45s
-      retries: 50
+      retries: 3
 
   keycloak-server:
-    image: keycloak/keycloak:26.3
+    image: keycloak/keycloak:26.8.2
     restart: unless-stopped
-    command: start --import-realm
+    command:
+      - start
+      - "--import-realm"
+      - "--http-enabled=true"
+      - "--http-port=8080"
+      - "--hostname-strict=false"
     ports:
-      - "${KEYCLOAK_PORT}:8080"
+      - "127.0.0.1:${KEYCLOAK_PORT}:8080"
     environment:
-      # Fixed frontend issuer (what the browser sees and writes into the token).
       KC_HOSTNAME: ${KEYCLOAK_BROWSER_URL}
-      # Backchannel URLs (jwks_uri, token_endpoint) follow the request host instead
-      # of KC_HOSTNAME. This lets the backend pull the keys via host.docker.internal:9345
-      # while the issuer stays localhost:9345 (= browser token). This is
-      # the core of the solution for "client via localhost, backend in container".
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
-      KC_HOSTNAME_STRICT: "false"
+      KC_HOSTNAME_STRICT_HTTPS: "false"
       KC_HTTP_ENABLED: "true"
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
@@ -69,14 +64,28 @@ services:
       KC_DB_URL: "jdbc:postgresql://keycloak-postgres:5432/${KEYCLOAK_POSTGRES_DATABASE}"
       KC_DB_USERNAME: ${KEYCLOAK_POSTGRES_USER}
       KC_DB_PASSWORD: ${KEYCLOAK_POSTGRES_PASSWORD}
+      # cimd: MCP clients log in with nothing but the MCP URL (needs a client policy in the realm).
+      KC_FEATURES: "scripts,cimd"
+      # One node, no cluster.
+      KC_CACHE: "local"
+      # Placeholders of orchestrator-realm.json. The environment is the name of the shared network.
+      PLATFORM_ENVIRONMENT: gaeco-local
+      ORCHESTRATOR_CLIENT_URL: http://localhost:${ORCHESTRATOR_CLIENT_PORT}
+      ORCHESTRATOR_SERVER_URL: http://localhost:${ORCHESTRATOR_SERVER_PORT}
+      ORCHESTRATOR_SERVER_CLIENT_SECRET: ${ORCHESTRATOR_SERVER_CLIENT_SECRET}
+      ORCHESTRATOR_AUTOMATION_CLIENT_SECRET: ${ORCHESTRATOR_AUTOMATION_CLIENT_SECRET}
     volumes:
-      # Path relative to docker-compose-files/ -> ../keycloak/ = <repo>/keycloak/
       - type: bind
-        source: ../keycloak/export
+        source: ${VOLUME_BASE_PATH}/keycloak/export
         target: /opt/keycloak/data/export
+      # Relative to docker-compose-files/: <repo>/keycloak/
       - type: bind
         source: ../keycloak/gaeco-realm.json
         target: /opt/keycloak/data/import/realm-export.json
+        read_only: true
+      - type: bind
+        source: ../keycloak/orchestrator-realm.json
+        target: /opt/keycloak/data/import/orchestrator-realm.json
         read_only: true
     depends_on:
       keycloak-postgres:
@@ -92,9 +101,11 @@ services:
           "-c",
           "exec 3<>/dev/tcp/localhost/8080 && echo -e 'GET / HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && cat <&3 | grep -q 'HTTP'",
         ]
-      interval: 10s
+      start_period: 5m
+      start_interval: 2s
+      interval: 5m
       timeout: 10s
-      retries: 50
+      retries: 3
 
 networks:
   keycloak-internal:

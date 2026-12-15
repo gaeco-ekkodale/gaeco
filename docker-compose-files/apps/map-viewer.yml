@@ -1,0 +1,122 @@
+# Copyright (c) 2025 Ekkodale GmbH. All rights reserved.
+#
+# This file is part of the gaeco platform system.
+#
+# Use of this file is governed by the terms of the license
+# in LICENSE.md at the root of this repository.
+# Unauthorized copying, modification, distribution, or use of this file,
+# via any medium, is strictly prohibited except as expressly permitted
+# under that license.
+
+# =============================================================================
+# APP: Map Viewer — buildings on a map, at the coordinates of their addresses (+ MFE client
+# and the viewer "Map" for buildings, addresses and portfolios)
+# -----------------------------------------------------------------------------
+# Reads the graph; the PlatformConfig Server creates its client app-map-viewer in local
+# mode, with the secret PLATFORMCONFIG_LOCAL_CLIENT_SECRET.
+# =============================================================================
+services:
+  map-viewer-postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mapservicedb
+      POSTGRES_USER: mapservice_user
+      POSTGRES_PASSWORD: ${MAP_POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:${MAP_POSTGRES_PORT}:5432"
+    volumes:
+      - type: bind
+        source: ${VOLUME_BASE_PATH}/mapviewer/postgres/
+        target: /var/lib/postgresql
+    networks:
+      - mapviewer-internal
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-h", "127.0.0.1", "-d", "mapservicedb", "-U", "mapservice_user"]
+      start_period: 5m
+      start_interval: 2s
+      interval: 5m
+      timeout: 5s
+      retries: 3
+
+  map-viewer-server:
+    image: ${IMAGE_REGISTRY}/map-viewer-server:${MAP_SERVER_TAG}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAP_SERVER_PORT}:80"
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT}
+      # Kafka login with the client app-map-viewer.
+      KEYCLOAK_CLIENT_ID: app-map-viewer
+      KEYCLOAK_CLIENT_SECRET: ${PLATFORMCONFIG_LOCAL_CLIENT_SECRET}
+      Keycloak__ServerUrl: ${KEYCLOAK_BACKEND_URL}
+      Keycloak__Realm: ${KEYCLOAK_REALM}
+      Database__Host: map-viewer-postgres
+      Database__Port: 5432
+      Database__Name: mapservicedb
+      Database__User: mapservice_user
+      Database__Password: ${MAP_POSTGRES_PASSWORD}
+      Kafka__Address: ${KAFKA_ADDRESS}
+      Kafka__TokenEndpoint: ${KEYCLOAK_BACKEND_URL}/realms/${KEYCLOAK_REALM}/protocol/openid-connect/token
+      OpenTelemetry__OtlpEndpoint: ${OTLP_ENDPOINT}
+    depends_on:
+      map-viewer-postgres:
+        condition: service_healthy
+      gaeco-broker:
+        condition: service_healthy
+    networks:
+      - mapviewer-internal
+      - gaeco-network
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/80 && echo -e 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && cat <&3 | grep -q '200 OK'"]
+      start_period: 5m
+      start_interval: 2s
+      interval: 5m
+      timeout: 5s
+      retries: 3
+    labels:
+      app.client: "app-map-viewer"
+      app.client.secret: ${PLATFORMCONFIG_LOCAL_CLIENT_SECRET}
+      app.client.kafka: "true"
+
+  map-viewer-client:
+    image: ${IMAGE_REGISTRY}/map-viewer-client:${MAP_CLIENT_TAG}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAP_CLIENT_PORT}:80"
+    environment:
+      VITE_API_URL: http://localhost:${MAP_SERVER_PORT}
+      VITE_MOUNT_PATH: ${MAP_MOUNT_ROUTE}
+    networks:
+      - gaeco-network
+    labels:
+      app.client: "app-map-viewer"
+      app.mfe.displayName: "Map"
+      app.mfe.description: "Buildings on a map, at the coordinates of their addresses"
+      app.mfe.iconPath: "/map.svg"
+      app.mfe.entrypointPath: "/assets/remoteEntry.js"
+      app.mfe.exposedModule: "App"
+      app.mfe.route: "${MAP_MOUNT_ROUTE}"
+
+  # The same image as the viewer "Map" next to the selected building, address or portfolio.
+  map-viewer-building-map:
+    image: ${IMAGE_REGISTRY}/map-viewer-client:${MAP_CLIENT_TAG}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAP_VIEWER_PORT}:80"
+    environment:
+      VITE_API_URL: http://localhost:${MAP_SERVER_PORT}
+      VITE_MOUNT_PATH: ${MAP_MOUNT_ROUTE}
+    networks:
+      - gaeco-network
+    labels:
+      app.client: "app-map-viewer"
+      app.mfe.entrypointPath: "/assets/remoteEntry.js"
+      app.mfe.exposedModule: "BuildingMap"
+      app.mfe.viewer.title: "Map"
+      app.mfe.viewer.classifications: "https://ibpdi.org/ontology/2.0/Building,https://ibpdi.org/ontology/2.0/Address,https://ibpdi.org/ontology/2.0/Portfolio"
+
+networks:
+  mapviewer-internal:
+  gaeco-network:
+    name: gaeco-local

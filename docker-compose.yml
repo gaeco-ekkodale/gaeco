@@ -15,40 +15,53 @@
 # Stop:    docker compose down
 # Logs:    docker compose logs -f <service>
 #
-# Structure: this file includes the individual service composes via `include:`.
-# Order/dependencies are controlled by the `depends_on` entries in the files
-# (infra -> backends -> Plugin Host). Add-ons are OFF by default; to
-# enable one, uncomment the relevant line under "addons".
+# This file includes the service files. The start order follows their
+# depends_on entries: Keycloak -> Kafka -> services -> Plugin Host and clients
+# -> AppOrchestrator, then the apps.
 # =============================================================================
 
 include:
   # ── Infrastructure ────────────────────────────────────────────────────────
-  - docker-compose-files/general-services.yml   # Kafka, MinIO, Kafka-UI, Aspire
-  - docker-compose-files/keycloak.yml            # Identity Provider (+ realm import)
+  - docker-compose-files/general-services.yml   # Kafka, S3 (SeaweedFS), Kafka UI, Aspire
+  - docker-compose-files/keycloak.yml            # identity provider (+ realm import)
 
-  # ── Backend services (+ Microfrontend clients) ─────────────────────────────
+  # ── Platform services (+ Microfrontend clients) ───────────────────────────
   - docker-compose-files/ontology-service.yml
   - docker-compose-files/guideline-service.yml
   - docker-compose-files/usecase-service.yml
   - docker-compose-files/access-service.yml
+  - docker-compose-files/eventrouter.yml
   - docker-compose-files/instance-service.yml
   - docker-compose-files/platformconfig-service.yml
-  - docker-compose-files/homepage-service.yml    # start page shown at "/" in the host
+  - docker-compose-files/homepage-service.yml    # start page shown at "/" in the shell
 
-  # ── Orchestrator (registers the Microfrontends in the Plugin Host) ─────────
+  # ── Plugin Host (shell, app registration) and AppOrchestrator ─────────────
+  - docker-compose-files/pluginhost.yml
   - docker-compose-files/apporchestrator.yml
 
-  # ── Plugin Host (Microfrontend host — starts last) ─────────────────────────
-  - docker-compose-files/pluginhost.yml
+  # ── Demo data loader (profile "demodata", runs only on request) ───────────
+  - docker-compose-files/demodata.yml
 
-  # ── Add-ons (optional — uncomment to enable) ───────────────────────────────
-  # - docker-compose-files/addons/map-service.yml
-  # - docker-compose-files/addons/ifc-parser.yml
-  # - docker-compose-files/addons/excel-importer.yml
+  # ── Apps (comment a line out to leave the app out) ─────────────────────────
+  # Their relative paths (${VOLUME_BASE_PATH}, ./apps/<app>/) resolve from docker-compose-files/,
+  # as those of the service files above.
+  - { path: docker-compose-files/apps/aasx.yml, project_directory: docker-compose-files }
+  - { path: docker-compose-files/apps/bac-twin.yml, project_directory: docker-compose-files }
+  - { path: docker-compose-files/apps/bcf-maint.yml, project_directory: docker-compose-files }
+  - { path: docker-compose-files/apps/excel-importer.yml, project_directory: docker-compose-files }
+  - { path: docker-compose-files/apps/ifc-importer.yml, project_directory: docker-compose-files }
+  - { path: docker-compose-files/apps/ifc-lite.yml, project_directory: docker-compose-files }
+  - { path: docker-compose-files/apps/iot-mqtt.yml, project_directory: docker-compose-files }
+  - { path: docker-compose-files/apps/map-viewer.yml, project_directory: docker-compose-files }
+  - { path: docker-compose-files/apps/mcp.yml, project_directory: docker-compose-files }
+  - { path: docker-compose-files/apps/pdf-viewer.yml, project_directory: docker-compose-files }
+  - { path: docker-compose-files/apps/room-booking.yml, project_directory: docker-compose-files }
+  - { path: docker-compose-files/apps/schema2graph.yml, project_directory: docker-compose-files }
 
-# Shared service network. Each service file defines it identically (name:
-# gaeco-local) plus its own <service>-internal for its database.
-# Via gaeco-network the containers reach each other by service name (e.g. gaeco-broker).
+# Shared network gaeco-local. Every service file declares it the same way, plus a
+# <service>-internal network for its database. demodata.yml declares it external, so it can
+# also run on its own against a running stack; here the stack creates it.
 networks:
   gaeco-network:
     name: gaeco-local
+    external: false

@@ -9,57 +9,64 @@
 # under that license.
 
 # =============================================================================
-# AppOrchestrator — deployment/stack management
+# AppOrchestrator — installs app packages as stacks
 # -----------------------------------------------------------------------------
-# Started alongside because it registers the Microfrontends (containers with app.mfe.* labels)
-# in the Plugin Host ("MFE sync"). Needs access to the Docker socket.
+# Watches the containers of the network gaeco-local and sends the PlatformConfig Server a
+# snapshot of their app.* labels after every start; that registers the apps.
+# Logs in to the PlatformConfig Server with its client app-orchestrator of the realm
+# orchestrator. Its own UI runs without login (local only, ports on 127.0.0.1)
+# and needs the Docker socket.
 # =============================================================================
 services:
   apporchestrator-postgres:
-    image: postgres:14
+    image: postgres:18
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${ORCHESTRATOR_POSTGRES_USER}
       POSTGRES_PASSWORD: ${ORCHESTRATOR_POSTGRES_PASSWORD}
       POSTGRES_DB: ${ORCHESTRATOR_POSTGRES_DATABASE}
     ports:
-      - "${ORCHESTRATOR_POSTGRES_PORT}:5432"
+      - "127.0.0.1:${ORCHESTRATOR_POSTGRES_PORT}:5432"
     volumes:
       - type: bind
         source: ${VOLUME_BASE_PATH}/orchestrator/postgres/
-        target: /var/lib/postgresql/data
+        target: /var/lib/postgresql
     networks:
       - orchestrator-internal
     healthcheck:
       test: pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB
-      interval: 10s
+      start_period: 5m
+      start_interval: 2s
+      interval: 5m
       timeout: 5s
-      retries: 50
+      retries: 3
 
   apporchestrator-server:
-    image: ${IMAGE_REGISTRY}/apporchestrator-server:${ORCHESTRATOR_SERVER_TAG}
+    image: ${IMAGE_REGISTRY}/app-orchestrator-server:${ORCHESTRATOR_SERVER_TAG}
     restart: unless-stopped
     ports:
-      - "${ORCHESTRATOR_SERVER_PORT}:80"
+      - "127.0.0.1:${ORCHESTRATOR_SERVER_PORT}:80"
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT}
       DOTNET_RUNNING_IN_CONTAINER: "true"
-      # IMPORTANT: appsettings.Development.json sets DockerHostUri to the Windows
-      # named pipe (npipe://./pipe/docker_engine) — which does not exist in the Linux
-      # container. Force the mounted Unix socket explicitly here, otherwise the
-      # Orchestrator cannot reach the Docker daemon.
       Orchestrator__DockerHostUri: unix:///var/run/docker.sock
+      Orchestrator__RootPath: /orchestrator
+      Auth__Enabled: "false"
+      # Checked at start, also without login.
       Keycloak__Host: ${KEYCLOAK_BACKEND_URL}
       Keycloak__Realm: ${KEYCLOAK_REALM}
-      Keycloak__ClientId: ${KEYCLOAK_ORCHESTRATOR_CLIENT_ID}
+      Keycloak__ClientId: app-orchestrator
+      # The platform host of the network: registration before every deploy and the snapshots.
+      Modules__PlatformRegistration__Enabled: "true"
+      Modules__PlatformHost__Authority: ${KEYCLOAK_BACKEND_URL}/realms/orchestrator
+      Modules__PlatformHost__ClientId: app-orchestrator
+      Modules__PlatformHost__ClientSecret: ${ORCHESTRATOR_SERVER_CLIENT_SECRET}
       Postgres__Host: apporchestrator-postgres
       Postgres__Port: 5432
       Postgres__User: ${ORCHESTRATOR_POSTGRES_USER}
       Postgres__Password: ${ORCHESTRATOR_POSTGRES_PASSWORD}
       Postgres__Database: ${ORCHESTRATOR_POSTGRES_DATABASE}
-      Orchestrator__RootPath: /orchestrator
     volumes:
-      # Docker socket: usable under Docker Desktop (Win/Mac) via the Linux backend.
       - ${DOCKER_SOCKET_PATH:-/var/run/docker.sock}:/var/run/docker.sock
       - type: bind
         source: ${VOLUME_BASE_PATH}/orchestrator/server
@@ -70,35 +77,49 @@ services:
     depends_on:
       apporchestrator-postgres:
         condition: service_healthy
-      # Waits for Keycloak (JWT validation / JWKS at startup).
       keycloak-server:
         condition: service_healthy
+      # Started after the plugins, so its first snapshot already lists them.
+      pluginhost-client:
+        condition: service_started
+      access-client:
+        condition: service_started
+      instance-client:
+        condition: service_started
+      instance-properties-viewer:
+        condition: service_started
+      eventrouter-client:
+        condition: service_started
+      platformconfig-client:
+        condition: service_started
+      homepage-client:
+        condition: service_started
     networks:
       - orchestrator-internal
+      # Reaches Keycloak and the PlatformConfig Server.
       - gaeco-network
 
   apporchestrator-client:
-    image: ${IMAGE_REGISTRY}/apporchestrator-client:${ORCHESTRATOR_CLIENT_TAG}
+    image: ${IMAGE_REGISTRY}/app-orchestrator-client:${ORCHESTRATOR_CLIENT_TAG}
     restart: unless-stopped
     ports:
-      - "${ORCHESTRATOR_CLIENT_PORT}:80"
+      - "127.0.0.1:${ORCHESTRATOR_CLIENT_PORT}:80"
     environment:
-      - VITE_API_URL=http://localhost:${ORCHESTRATOR_SERVER_PORT}
-      - VITE_MOUNT_PATH=${ORCHESTRATOR_MOUNT_ROUTE}
-      - VITE_KEYCLOAK_AUTHORITY=${KEYCLOAK_BROWSER_URL}/realms/${KEYCLOAK_REALM}
-      - VITE_KEYCLOAK_CLIENT_ID=${KEYCLOAK_ORCHESTRATOR_CLIENT_ID}
+      VITE_API_URL: http://localhost:${ORCHESTRATOR_SERVER_PORT}
+      VITE_MOUNT_PATH: ${ORCHESTRATOR_MOUNT_ROUTE}
+      VITE_AUTH_DISABLED: "true"
     depends_on:
       - apporchestrator-server
     networks:
       - gaeco-network
     labels:
-      - "app.mfe.id=app-orchestrator"
-      - "app.mfe.displayName=App Orchestrator"
-      - "app.mfe.description=App Orchestrator Application"
-      - "app.mfe.iconPath=/icon.svg"
-      - "app.mfe.entrypointPath=/assets/remoteEntry.js"
-      - "app.mfe.exposedModule=App"
-      - "app.mfe.route=${ORCHESTRATOR_MOUNT_ROUTE}"
+      app.client: "app-orchestrator"
+      app.mfe.displayName: "App Orchestrator"
+      app.mfe.description: "App Orchestrator Application"
+      app.mfe.iconPath: "/icon.svg"
+      app.mfe.entrypointPath: "/assets/remoteEntry.js"
+      app.mfe.exposedModule: "App"
+      app.mfe.route: "${ORCHESTRATOR_MOUNT_ROUTE}"
 
 networks:
   orchestrator-internal:

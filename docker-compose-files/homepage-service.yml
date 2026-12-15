@@ -9,42 +9,47 @@
 # under that license.
 
 # =============================================================================
-# Homepage — start page / getting-started checklist (Microfrontend client only)
-# =============================================================================
-# Replaces the Plugin Host's built-in fallback start page. The plugin id must
-# contain "homepage": the Plugin Host detects the start page plugin by substring
-# match on the id and renders it at route "/".
-#
-# The checklist reads the live state of five services to show which setup steps
-# are already satisfied. Every URL below is optional — an unset one only
-# degrades the matching step to "status unknown", it does not break the page.
+# Homepage — start page with the getting-started checklist (MFE only)
+# -----------------------------------------------------------------------------
+# The client name must contain "homepage": the Plugin Host shows this plugin at "/".
+# The checklist reads five services; an unreachable one shows "status unknown".
 # =============================================================================
 services:
   homepage-client:
     image: ${IMAGE_REGISTRY}/homepage-client:${HOMEPAGE_CLIENT_TAG}
     restart: unless-stopped
     ports:
-      - "${HOMEPAGE_CLIENT_PORT}:80"
+      - "127.0.0.1:${HOMEPAGE_CLIENT_PORT}:80"
     environment:
       VITE_MOUNT_PATH: ${HOMEPAGE_MOUNT_ROUTE}
-      VITE_KEYCLOAK_CLIENT_ID: ${KEYCLOAK_HOMEPAGE_CLIENT_ID}
-      # Probed for the per-step status. Reached from the browser, so localhost.
+      # Reached from the browser, so localhost.
       VITE_GUIDELINE_API_URL: http://localhost:${GUIDELINE_SERVER_PORT}
       VITE_ONTOLOGY_API_URL: http://localhost:${ONTOLOGY_SERVER_PORT}
       VITE_USECASE_API_URL: http://localhost:${USECASE_SERVER_PORT}
       VITE_ACCESS_API_URL: http://localhost:${ACCESS_SERVER_PORT}
       VITE_INSTANCE_API_URL: http://localhost:${INSTANCE_SERVER_PORT}
-      # Where each step links to — must match the module's own mount route.
+      # Where each step links to; must match the module's mount route.
       VITE_PLATFORMCONFIG_ROUTE: ${PLATFORMCONFIG_MOUNT_ROUTE}
-      VITE_USECASE_ROUTE: ${USECASE_MOUNT_ROUTE}
       VITE_ACCESS_ROUTE: ${ACCESS_MOUNT_ROUTE}
       VITE_INSTANCE_ROUTE: ${INSTANCE_MOUNT_ROUTE}
-      # Demo data hint — this is a local deployment, so it is on.
       VITE_ENABLE_DEMO_DATA: ${HOMEPAGE_ENABLE_DEMO_DATA}
+    depends_on:
+      guideline-server:
+        condition: service_healthy
+      ontology-server:
+        condition: service_healthy
+      usecase-server:
+        condition: service_healthy
+      access-server:
+        condition: service_healthy
+      instance-server:
+        condition: service_healthy
     networks:
       - gaeco-network
     labels:
-      app.mfe.id: "app-homepage"
+      app.client: "core-homepage"
+      # The servers the start page reads: its exchanged token names them in aud.
+      app.client.audiences: "core-access,core-guideline,core-instance,core-ontology,core-use-case"
       app.mfe.displayName: "Homepage Client"
       app.mfe.description: "Homepage Client Application"
       app.mfe.iconPath: "/homepage.svg"

@@ -12,8 +12,9 @@ Four steps, in this order, because each one depends on the previous:
 | 3 | [Assign permissions](04-permissions.md) | Granted per property, within a UseCase |
 | 4 | [Create data](05-creating-data.md) | Only offers what you have write access to |
 
-If you would rather not do this by hand, the [demo data](../../demodata/setup-demo-data.md) script
-does all four in one go. Come back here when you want to understand what it did.
+If you would rather not create data by hand, the [demo data](../../demodata/setup-demo-data.md)
+loader does step 4 for you once steps 1 to 3 are done for its use case `Demo`. Use cases and rights
+are always set by an admin; the loader only writes the data.
 
 ## Signing in
 

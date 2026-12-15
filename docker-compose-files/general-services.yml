@@ -9,112 +9,227 @@
 # under that license.
 
 # =============================================================================
-# Infrastructure: Kafka (broker + UI), MinIO (object storage), Aspire (monitoring)
+# Infrastructure: Kafka (broker + UI), S3 object storage (SeaweedFS), Aspire
 # =============================================================================
-# The service names are fixed (gaeco-broker / gaeco-minio / gaeco-monitor-aspire),
-# because all other services reference them in their env vars.
+# The service names are fixed (gaeco-broker, gaeco-s3, gaeco-monitor-aspire):
+# the other services reach them by these names.
 # =============================================================================
 services:
-  gaeco-broker:
-    image: apache/kafka:3.7.2
+  gaeco-s3:
+    # Passes only the S3 API (port 8333) through to SeaweedFS. All other SeaweedFS ports have no
+    # authentication and stay on s3-internal.
+    image: haproxy:3.2.26-alpine
     restart: unless-stopped
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        printf '%s\n' \
+          'resolvers docker' \
+          '  nameserver dns 127.0.0.11:53' \
+          'defaults' \
+          '  mode tcp' \
+          '  timeout connect 5s' \
+          '  timeout client 10m' \
+          '  timeout server 10m' \
+          'listen s3' \
+          '  bind :8333' \
+          '  server s3 gaeco-s3-storage:8333 resolvers docker init-addr none' > /tmp/haproxy.cfg
+        exec haproxy -db -f /tmp/haproxy.cfg
     ports:
-      - "9092:9092" # external access (e.g. localhost:9092)
-    environment:
-      KAFKA_NODE_ID: 1
-      KAFKA_PROCESS_ROLES: "broker,controller"
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT"
-      KAFKA_LISTENERS: "PLAINTEXT://0.0.0.0:29092,CONTROLLER://0.0.0.0:29093,EXTERNAL://0.0.0.0:9092"
-      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://gaeco-broker:29092,EXTERNAL://localhost:9092"
-      KAFKA_INTER_BROKER_LISTENER_NAME: "PLAINTEXT"
-      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
-      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@gaeco-broker:29093"
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
-      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
-      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
-      KAFKA_LOG_DIRS: "/tmp/kraft-combined-logs"
-      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
-      KAFKA_LOG_RETENTION_MS: ${KAFKA_LOG_RETENTION_MS}
-      KAFKA_LOG_RETENTION_BYTES: ${KAFKA_LOG_RETENTION_BYTES}
-      KAFKA_MESSAGE_MAX_BYTES: ${KAFKA_MESSAGE_MAX_BYTES}
-      KAFKA_REPLICA_FETCH_MAX_BYTES: ${KAFKA_REPLICA_FETCH_MAX_BYTES}
+      - "127.0.0.1:${S3_PORT}:8333" # S3 API for the browser (download links of bcfMaint)
+    expose:
+      - 8333
+    depends_on:
+      gaeco-s3-storage:
+        condition: service_healthy
     networks:
       - gaeco-network
+      - s3-internal
     healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      start_period: 5m
+      start_interval: 2s
+      interval: 5m
+      timeout: 5s
+      retries: 3
+
+  gaeco-s3-storage:
+    # SeaweedFS (master, volume, filer and S3 API in one process). S3_ACCESS_KEY / S3_SECRET_KEY are
+    # the admin identity of the S3 API.
+    image: chrislusf/seaweedfs:4.48
+    restart: unless-stopped
+    command: server -dir=/data -s3
+    volumes:
+      - type: bind
+        source: ${VOLUME_BASE_PATH}/seaweedfs/data
+        target: /data
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY}
+    networks:
+      - s3-internal
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8333/healthz"]
+      start_period: 5m
+      start_interval: 2s
+      interval: 5m
+      timeout: 5s
+      retries: 3
+
+  gaeco-s3-admin:
+    # Web console for buckets and objects, login with S3_ACCESS_KEY / S3_SECRET_KEY. Optional.
+    image: chrislusf/seaweedfs:4.48
+    restart: unless-stopped
+    command: admin -master=gaeco-s3-storage:9333 -port=23646 -adminUser=${S3_ACCESS_KEY} -adminPassword=${S3_SECRET_KEY} -dataDir=/data
+    ports:
+      - "127.0.0.1:${S3_ADMIN_PORT}:23646"
+    volumes:
+      - type: bind
+        source: ${VOLUME_BASE_PATH}/seaweedfs/admin
+        target: /data
+    depends_on:
+      gaeco-s3-storage:
+        condition: service_healthy
+    networks:
+      - s3-internal
+      # Not internal, so the port can be published.
+      - gaeco-network
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:23646/health"]
+      start_period: 5m
+      start_interval: 2s
+      interval: 5m
+      timeout: 5s
+      retries: 3
+
+  gaeco-broker:
+    image: apache/kafka:4.3.1
+    restart: unless-stopped
+    # Root, so the broker can write to the bind-mounted data directory (owned by root on Linux hosts).
+    user: "0:0"
+    ports:
+      - "127.0.0.1:9092:9092" # apps on the host (Keycloak login)
+    expose:
+      - "29092" # apps on gaeco-network (Keycloak login)
+    environment:
+      # Single node in KRaft mode: broker and controller in one process.
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: "broker,controller"
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@localhost:29093"
+      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+      # CLIENT and EXTERNAL: apps log in with their Keycloak client (OAUTHBEARER).
+      # LOCAL and CONTROLLER: only inside the container (tools via docker exec, broker to itself).
+      # ADMIN: only on kafka-admin, the network the Kafka UI shares with the broker.
+      KAFKA_LISTENERS: "CLIENT://0.0.0.0:29092,EXTERNAL://0.0.0.0:9092,LOCAL://127.0.0.1:29094,CONTROLLER://127.0.0.1:29093,ADMIN://gaeco-broker-admin:29095"
+      KAFKA_ADVERTISED_LISTENERS: "CLIENT://gaeco-broker:29092,EXTERNAL://localhost:9092,LOCAL://127.0.0.1:29094,ADMIN://gaeco-broker-admin:29095"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CLIENT:SASL_PLAINTEXT,EXTERNAL:SASL_PLAINTEXT,LOCAL:PLAINTEXT,CONTROLLER:PLAINTEXT,ADMIN:PLAINTEXT"
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      KAFKA_INTER_BROKER_LISTENER_NAME: "LOCAL"
+      # Keycloak login: the access token of an app's service account (client credentials, scope "kafka").
+      # The principal is the token's client_id, which Keycloak sets only for service accounts.
+      KAFKA_SASL_ENABLED_MECHANISMS: "OAUTHBEARER"
+      KAFKA_LISTENER_NAME_CLIENT_OAUTHBEARER_SASL_SERVER_CALLBACK_HANDLER_CLASS: "org.apache.kafka.common.security.oauthbearer.OAuthBearerValidatorCallbackHandler"
+      KAFKA_LISTENER_NAME_CLIENT_OAUTHBEARER_SASL_JAAS_CONFIG: "org.apache.kafka.common.security.oauthbearer.OAuthBearerLoginModule required ;"
+      KAFKA_LISTENER_NAME_EXTERNAL_OAUTHBEARER_SASL_SERVER_CALLBACK_HANDLER_CLASS: "org.apache.kafka.common.security.oauthbearer.OAuthBearerValidatorCallbackHandler"
+      KAFKA_LISTENER_NAME_EXTERNAL_OAUTHBEARER_SASL_JAAS_CONFIG: "org.apache.kafka.common.security.oauthbearer.OAuthBearerLoginModule required ;"
+      KAFKA_SASL_OAUTHBEARER_JWKS_ENDPOINT_URL: "${KEYCLOAK_BACKEND_URL}/realms/${KEYCLOAK_REALM}/protocol/openid-connect/certs"
+      KAFKA_SASL_OAUTHBEARER_EXPECTED_AUDIENCE: "kafka"
+      KAFKA_SASL_OAUTHBEARER_SUB_CLAIM_NAME: "client_id"
+      # Kafka only calls URLs on this list.
+      KAFKA_OPTS: "-Dorg.apache.kafka.sasl.oauthbearer.allowed.urls=${KEYCLOAK_BACKEND_URL}/realms/${KEYCLOAK_REALM}/protocol/openid-connect/certs"
+      # A connection logs in again when its token expires, so a disabled client loses access.
+      KAFKA_CONNECTIONS_MAX_REAUTH_MS: 3600000
+      # Rights per app (ACLs) are set by the PlatformConfig Server when it creates the app's Keycloak client.
+      # Without an ACL nothing is allowed. Full rights: the PlatformConfig Server and the container-only listeners.
+      KAFKA_AUTHORIZER_CLASS_NAME: "org.apache.kafka.metadata.authorizer.StandardAuthorizer"
+      KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND: "false"
+      KAFKA_SUPER_USERS: "User:ANONYMOUS;User:${KEYCLOAK_PLATFORMCONFIG_SERVER_CLIENT_ID}"
+      KAFKA_LOG_DIRS: "/var/lib/kafka/data"
+      # Internal topics need replication factor 1 on a single broker.
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # The topics are the platform's event history: kept forever.
+      KAFKA_LOG_RETENTION_MS: -1
+      # Largest message the services send or fetch (their limits are fixed in code).
+      KAFKA_MESSAGE_MAX_BYTES: 52428800
+    volumes:
+      - type: bind
+        source: ${VOLUME_BASE_PATH}/kafka/data
+        target: /var/lib/kafka/data
+    depends_on:
+      # Reads Keycloak's signing keys (JWKS) when it starts.
+      keycloak-server:
+        condition: service_healthy
+    networks:
+      gaeco-network: {}
+      kafka-admin:
+        aliases:
+          - gaeco-broker-admin
+    healthcheck:
+      # Healthy once the broker answers and is not fenced.
       test:
         [
           "CMD",
           "bash",
           "-c",
-          "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:29092 2>&1 | grep -q broker",
+          "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server 127.0.0.1:29094 2>&1 | grep -q 'isFenced: false'",
         ]
-      interval: 10s
+      start_period: 5m
+      start_interval: 5s
+      interval: 5m
       timeout: 10s
-      retries: 50
-
-  gaeco-minio:
-    image: alpine/minio:RELEASE.2025-10-15T17-29-55Z
-    restart: unless-stopped
-    command: server /data --console-address ":9001"
-    ports:
-      - "${MINIO_API_PORT}:9000" # S3 API
-      - "${MINIO_CONSOLE_PORT}:9001" # Web console
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
-    volumes:
-      - type: bind
-        source: ${VOLUME_BASE_PATH}/minio/data
-        target: /data
-      - type: bind
-        source: ${VOLUME_BASE_PATH}/minio/config
-        target: /root/.minio
-    networks:
-      - gaeco-network
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "wget",
-          "--no-verbose",
-          "--tries=1",
-          "--spider",
-          "http://localhost:9000/minio/health/live",
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 50
+      retries: 3
 
   kafka-ui:
-    image: provectuslabs/kafka-ui:v0.7.2
+    image: kafbat/kafka-ui:v1.5.0
     restart: unless-stopped
     ports:
-      - "${KAFKA_UI_PORT}:8080"
+      - "127.0.0.1:${KAFKA_UI_PORT}:8080"
     depends_on:
       gaeco-broker:
         condition: service_healthy
     environment:
       KAFKA_CLUSTERS_0_NAME: gaeco-kafka
-      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: gaeco-broker:29092
+      # The broker's ADMIN listener: full rights without a Keycloak login, reachable only on kafka-admin.
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: gaeco-broker-admin:29095
       KAFKA_CLUSTERS_0_KRAFT_ENABLED: "true"
+      # Read only: the ADMIN listener would let it write any topic, past every app's rights.
+      KAFKA_CLUSTERS_0_READONLY: "true"
       AUTH_TYPE: "LOGIN_FORM"
       SPRING_SECURITY_USER_NAME: ${KAFKA_UI_USERNAME}
       SPRING_SECURITY_USER_PASSWORD: ${KAFKA_UI_PASSWORD}
     networks:
+      - kafka-admin
+      # Not internal, so the port can be published.
       - gaeco-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080"]
+      start_period: 5m
+      start_interval: 2s
+      interval: 5m
+      timeout: 5s
+      retries: 3
 
   gaeco-monitor-aspire:
-    image: mcr.microsoft.com/dotnet/aspire-dashboard:9.0
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:13.5
     restart: unless-stopped
     ports:
-      - "${ASPIRE_PORT}:18888" # Dashboard UI (OTLP ingest runs internally on 18889)
+      - "127.0.0.1:${ASPIRE_PORT}:18888" # dashboard; OTLP comes in on 18889 inside the network
     environment:
-      DASHBOARD__FRONTEND__AUTHMODE: BrowserToken
-      DASHBOARD__FRONTEND__BROWSERTOKEN: ${ASPIRE_TOKEN}
+      Dashboard__Frontend__AuthMode: BrowserToken
+      Dashboard__Frontend__BrowserToken: ${ASPIRE_TOKEN}
+      Dashboard__Otlp__AuthMode: Unsecured
     networks:
       - gaeco-network
 
 networks:
   gaeco-network:
     name: gaeco-local
+  s3-internal:
+    # SeaweedFS plus the containers allowed to reach it (gateway, admin console); no internet access.
+    internal: true
+  kafka-admin:
+    # The broker's ADMIN listener plus the Kafka UI; no internet access.
+    internal: true

@@ -1,69 +1,80 @@
 {
-  "_comment": "Deklarative Instanz-Kette fuer den InstanceService: 1 Portfolio -> 3 Gebaeude -> je 1 Adresse -> je 1..2 Etagen (Floor) -> je 1..2 Raeume (Space). Das Seeding (setup-demo-data.py) verwendet die classificationId-URIs aus 'classes'/ classhierarchie unten. Relationen laufen jeweils domain -> range gemaess ontology.ttl (Schema https://ibpdi.org/ontology/2.0/).",
+  "_comment": "Demo graph for load-demo-data.py: 1 portfolio -> 5 buildings -> 1 address each, 1-2 floors -> 1-2 spaces per floor for three of them. Keys in capitals are property values (identifier <namespace><Class>/<Key>), lower-case keys are the parts below. DeprecatedLatitude/DeprecatedLongitude on an address place its building on the map (Map-Viewer). Relations run domain -> range as in the IBPDI ontology. ifcModels on a building are the IFC models seed.py imports through the IFC Importer and attaches to it, each a file (relative to demodata/) under a discipline of the importer (Architektur, Statik, Haustechnik); storeys, spaces and elements come from the models.",
 
-  "classes": {
-    "portfolio": "Portfolio",
-    "building": "Building",
-    "address": "Address",
-    "floor": "Floor",
-    "space": "Space"
-  },
+  "namespace": "https://ibpdi.org/ontology/2.0/",
 
-  "predicates": {
-    "portfolioHasBuilding": "https://ibpdi.org/ontology/2.0/portfolioHasBuilding",
-    "addressHasBuilding": "https://ibpdi.org/ontology/2.0/addressHasBuilding",
-    "buildingHasFloor": "https://ibpdi.org/ontology/2.0/buildingHasFloor",
-    "floorHasSpace": "https://ibpdi.org/ontology/2.0/floorHasSpace"
+  "relations": {
+    "portfolio->building": "https://ibpdi.org/ontology/2.0/portfolioHasBuilding",
+    "address->building": "https://ibpdi.org/ontology/2.0/addressHasBuilding",
+    "building->floor": "https://ibpdi.org/ontology/2.0/buildingHasFloor",
+    "floor->space": "https://ibpdi.org/ontology/2.0/floorHasSpace"
   },
 
   "portfolio": {
-    "name": "Demo Portfolio"
-  },
-
-  "buildings": [
-    {
-      "name": "Gebaeude Nord",
-      "address": { "name": "Musterstrasse 1, 10115 Berlin" },
-      "floors": [
-        {
-          "name": "Erdgeschoss",
-          "spaces": [
-            { "name": "Buero 001" },
-            { "name": "Besprechungsraum 002" }
-          ]
-        },
-        {
-          "name": "1. Obergeschoss",
-          "spaces": [
-            { "name": "Buero 101" }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Gebaeude West",
-      "address": { "name": "Beispielweg 12, 50667 Koeln" },
-      "floors": [
-        {
-          "name": "Erdgeschoss",
-          "spaces": [
-            { "name": "Empfang" },
-            { "name": "Lager" }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Gebaeude Sued",
-      "address": { "name": "Testallee 7, 80331 Muenchen" },
-      "floors": [
-        {
-          "name": "Erdgeschoss",
-          "spaces": [
-            { "name": "Grossraumbuero" }
-          ]
-        }
-      ]
-    }
-  ]
+    "Name": "Demo Portfolio",
+    "buildings": [
+      {
+        "Name": "Gebaeude Nord",
+        "ConstructionYear": "1998",
+        "address": { "StreetName": "Musterstrasse", "HouseNumber": "1", "PostalCode": "10115", "City": "Berlin", "DeprecatedLatitude": "52.5323", "DeprecatedLongitude": "13.3846" },
+        "floors": [
+          {
+            "Name": "Erdgeschoss",
+            "FloorNumber": "0",
+            "spaces": [{ "Name": "Buero 001" }, { "Name": "Besprechungsraum 002" }]
+          },
+          {
+            "Name": "1. Obergeschoss",
+            "FloorNumber": "1",
+            "spaces": [{ "Name": "Buero 101" }]
+          }
+        ]
+      },
+      {
+        "Name": "Gebaeude West",
+        "ConstructionYear": "2006",
+        "address": { "StreetName": "Beispielweg", "HouseNumber": "12", "PostalCode": "50667", "City": "Koeln", "DeprecatedLatitude": "50.9406", "DeprecatedLongitude": "6.9563" },
+        "floors": [
+          {
+            "Name": "Erdgeschoss",
+            "FloorNumber": "0",
+            "spaces": [{ "Name": "Empfang" }, { "Name": "Lager" }]
+          }
+        ]
+      },
+      {
+        "Name": "Gebaeude Sued",
+        "ConstructionYear": "2015",
+        "address": { "StreetName": "Testallee", "HouseNumber": "7", "PostalCode": "80331", "City": "Muenchen", "DeprecatedLatitude": "48.1374", "DeprecatedLongitude": "11.5755" },
+        "floors": [
+          {
+            "Name": "Erdgeschoss",
+            "FloorNumber": "0",
+            "spaces": [{ "Name": "Grossraumbuero" }]
+          }
+        ]
+      },
+      {
+        "Name": "ekkodale Headquarter",
+        "ConstructionYear": "2019",
+        "EnergyEfficiencyClass": "B",
+        "BuildingCode": "WI-HQ",
+        "ParkingSpaces": "12",
+        "address": { "StreetName": "Friedrichstrasse", "HouseNumber": "10", "PostalCode": "65185", "City": "Wiesbaden", "DeprecatedLatitude": "50.0802", "DeprecatedLongitude": "8.2437" },
+        "ifcModels": [
+          { "file": "IFC/models/Buero_Friedrichstrasse_gaeco_2.ifc", "discipline": "Architektur" }
+        ]
+      },
+      {
+        "Name": "Medical Clinic",
+        "ConstructionYear": "2011",
+        "BuildingCode": "MC-01",
+        "address": { "StreetName": "Gesundheitsweg", "HouseNumber": "3", "PostalCode": "60596", "City": "Frankfurt am Main", "DeprecatedLatitude": "50.1003", "DeprecatedLongitude": "8.6812" },
+        "ifcModels": [
+          { "file": "IFC/models/Clinic_Architectural.ifc", "discipline": "Architektur" },
+          { "file": "IFC/models/Clinic_HVAC.ifc", "discipline": "Haustechnik" }
+        ]
+      }
+    ]
+  }
 }

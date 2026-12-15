@@ -1,0 +1,163 @@
+# Copyright (c) 2025 Ekkodale GmbH. All rights reserved.
+#
+# This file is part of the gaeco platform system.
+#
+# Use of this file is governed by the terms of the license
+# in LICENSE.md at the root of this repository.
+# Unauthorized copying, modification, distribution, or use of this file,
+# via any medium, is strictly prohibited except as expressly permitted
+# under that license.
+
+# =============================================================================
+# APP: Room Booking — books rooms and desks of the buildings in the graph (+ MFEs
+# "Raumbuchung" and "Navigation" and the viewer "Buchung" for a selected room or desk)
+# -----------------------------------------------------------------------------
+# Reads the graph and the IFC files in S3 and writes only its own topics (no inbox); the
+# PlatformConfig Server creates its client app-room-booking in local mode, with the secret
+# PLATFORMCONFIG_LOCAL_CLIENT_SECRET. "Navigation" needs buildings whose IFC model was
+# uploaded with the IFC Importer. Users with the client role admin of app-room-booking
+# (the group Admin has it) manage rooms, desks and all bookings.
+# =============================================================================
+services:
+  room-booking-postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${ROOMBOOKING_POSTGRES_PASSWORD}
+      POSTGRES_USER: roombooking
+      POSTGRES_DB: roombooking
+    ports:
+      - "127.0.0.1:${ROOMBOOKING_POSTGRES_PORT}:5432"
+    volumes:
+      - type: bind
+        source: ${VOLUME_BASE_PATH}/roombooking/postgres/
+        target: /var/lib/postgresql
+    networks:
+      - roombooking-internal
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-h", "127.0.0.1", "-d", "roombooking", "-U", "roombooking"]
+      interval: 10s
+      timeout: 5s
+      retries: 50
+      start_period: 30s
+
+  room-booking-server:
+    image: ${IMAGE_REGISTRY}/room-booking-server:${ROOMBOOKING_SERVER_TAG}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${ROOMBOOKING_SERVER_PORT}:80"
+    environment:
+      # "Development" switches off token validation.
+      ENVIRONMENT: Production
+      # Kafka login with the client app-room-booking.
+      KEYCLOAK_CLIENT_ID: app-room-booking
+      KEYCLOAK_CLIENT_SECRET: ${PLATFORMCONFIG_LOCAL_CLIENT_SECRET}
+      KEYCLOAK_SERVER_URL: ${KEYCLOAK_BACKEND_URL}
+      KEYCLOAK_AUTHORITY: ${KEYCLOAK_BROWSER_URL}/realms/${KEYCLOAK_REALM}
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM}
+      DB_HOST: room-booking-postgres
+      DB_PORT: 5432
+      DB_NAME: roombooking
+      DB_USER: roombooking
+      DB_PASSWORD: ${ROOMBOOKING_POSTGRES_PASSWORD}
+      KAFKA_ADDRESS: ${KAFKA_ADDRESS}
+      KAFKA_TOKEN_ENDPOINT: ${KEYCLOAK_BACKEND_URL}/realms/${KEYCLOAK_REALM}/protocol/openid-connect/token
+      # The IFC files the IFC Importer publishes.
+      S3_ADDRESS: ${S3_ADDRESS}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      MALLOC_ARENA_MAX: "2"
+    depends_on:
+      room-booking-postgres:
+        condition: service_healthy
+      gaeco-broker:
+        condition: service_healthy
+    networks:
+      - roombooking-internal
+      - gaeco-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 50
+    labels:
+      app.client: "app-room-booking"
+      app.client.secret: ${PLATFORMCONFIG_LOCAL_CLIENT_SECRET}
+      app.client.kafka: "true"
+      app.client.role.admin: "Darf Räume und Tische freigeben und alle Buchungen verwalten"
+
+  # Three plugins from one image: each container offers exactly one exposed module. Both menu
+  # entries get both routes so they can link into each other.
+  room-booking-client:
+    image: ${IMAGE_REGISTRY}/room-booking-client:${ROOMBOOKING_CLIENT_TAG}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${ROOMBOOKING_CLIENT_PORT}:80"
+    environment:
+      VITE_API_URL: http://localhost:${ROOMBOOKING_SERVER_PORT}
+      VITE_BOOKING_PATH: ${ROOMBOOKING_BOOKING_MOUNT_ROUTE}
+      VITE_NAVIGATION_PATH: ${ROOMBOOKING_NAVIGATION_MOUNT_ROUTE}
+    depends_on:
+      room-booking-server:
+        condition: service_healthy
+    networks:
+      - gaeco-network
+    labels:
+      app.client: "app-room-booking"
+      app.mfe.displayName: "Raumbuchung"
+      app.mfe.description: "Book rooms and desks of the buildings in the graph"
+      app.mfe.iconPath: "/room-booking.svg"
+      app.mfe.entrypointPath: "/assets/remoteEntry.js"
+      app.mfe.exposedModule: "BookingApp"
+      app.mfe.route: "${ROOMBOOKING_BOOKING_MOUNT_ROUTE}"
+
+  room-booking-navigation-client:
+    image: ${IMAGE_REGISTRY}/room-booking-client:${ROOMBOOKING_CLIENT_TAG}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${ROOMBOOKING_NAVIGATION_CLIENT_PORT}:80"
+    environment:
+      VITE_API_URL: http://localhost:${ROOMBOOKING_SERVER_PORT}
+      VITE_BOOKING_PATH: ${ROOMBOOKING_BOOKING_MOUNT_ROUTE}
+      VITE_NAVIGATION_PATH: ${ROOMBOOKING_NAVIGATION_MOUNT_ROUTE}
+    depends_on:
+      room-booking-server:
+        condition: service_healthy
+    networks:
+      - gaeco-network
+    labels:
+      app.client: "app-room-booking"
+      app.mfe.displayName: "Navigation"
+      app.mfe.description: "Indoor map and routing for buildings with an IFC model"
+      app.mfe.iconPath: "/room-navigation.svg"
+      app.mfe.entrypointPath: "/assets/remoteEntry.js"
+      app.mfe.exposedModule: "NavigationApp"
+      app.mfe.route: "${ROOMBOOKING_NAVIGATION_MOUNT_ROUTE}"
+
+  # The viewer "Buchung" next to any app that selects a room or a piece of furniture.
+  room-booking-viewer:
+    image: ${IMAGE_REGISTRY}/room-booking-client:${ROOMBOOKING_CLIENT_TAG}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${ROOMBOOKING_VIEWER_PORT}:80"
+    environment:
+      VITE_API_URL: http://localhost:${ROOMBOOKING_SERVER_PORT}
+      VITE_BOOKING_PATH: ${ROOMBOOKING_BOOKING_MOUNT_ROUTE}
+      VITE_NAVIGATION_PATH: ${ROOMBOOKING_NAVIGATION_MOUNT_ROUTE}
+    depends_on:
+      room-booking-server:
+        condition: service_healthy
+    networks:
+      - gaeco-network
+    labels:
+      app.client: "app-room-booking"
+      app.mfe.entrypointPath: "/assets/remoteEntry.js"
+      app.mfe.exposedModule: "SpaceBookingViewer"
+      app.mfe.viewer.title: "Buchung"
+      # IfcSpace and its predefined types by name: the prefix IfcSpace* would match IfcSpaceHeater.
+      app.mfe.viewer.classifications: "https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/IfcFurniture*,https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/IfcSpace,https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/IfcSpaceSPACE,https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/IfcSpaceINTERNAL,https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/IfcSpaceEXTERNAL,https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/IfcSpacePARKING,https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/IfcSpaceGFA,https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/IfcSpaceBERTH,https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/IfcSpaceUSERDEFINED,https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/IfcSpaceNOTDEFINED"
+
+networks:
+  roombooking-internal:
+  gaeco-network:
+    name: gaeco-local

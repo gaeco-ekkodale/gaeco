@@ -1,0 +1,125 @@
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix mont: <https://gaeco.ekkodale.com/ontology/mont#> .
+@prefix ifc:  <https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/> .
+@prefix s223: <http://data.ashrae.org/standard223#> .
+@prefix ibpdi: <https://ibpdi.org/ontology/2.0/> .
+@prefix maint: <https://spec.industrialontologies.org/ontology/maintenance/Maintenance/> .
+@prefix core: <https://spec.industrialontologies.org/ontology/core/Core/> .
+@prefix bfo:  <http://purl.obolibrary.org/obo/> .
+@prefix blink: <https://gaeco.ekkodale.com/ontology/blink#> .
+@prefix gaeco: <https://gaeco.ekkodale.com/ontology/> .
+
+
+<https://gaeco.ekkodale.com/ontology/mont-bcf>
+    a owl:Ontology ;
+    rdfs:label "mont BCF extension (bcfMaint)" ;
+    rdfs:comment "Links BCF topics (maintenance requests) of the bcfMaint BCF server to the building objects they are about, via CIDOC CRM P129 is about. Content, status, comments and persons stay in the BCF server (USEC-001 BR-01, BR-11)." ;
+    dcterms:source <https://github.com/buildingSMART/BCF-API/tree/release_3_0> ;
+    dcterms:publisher "ekkodale GmbH" .
+
+mont:BcfTopicReference a rdfs:Class, owl:Class ;
+    rdfs:subClassOf mont:DigitalResource ;
+    rdfs:label "BCF Topic Reference" ;
+    rdfs:comment "Link node of a BCF topic (maintenance request) of the bcfMaint BCF server to the building object it is about. Content, status, comments and persons stay in the BCF server (BR-01, BR-11)." .
+
+mont:BcfDocument a rdfs:Class, owl:Class ;
+    rdfs:subClassOf mont:DigitalResource ;
+    rdfs:label "BCF Document" ;
+    rdfs:comment "A document of the bcfMaint Document Service, e.g. the proof of a done maintenance (USEC-001 9.5). The file lies in gaeco-s3; linked to the maintenance activity via mont:isAbout." .
+
+mont:BcfTopicTarget a owl:Class ;
+    rdfs:label "BCF topic target" ;
+    rdfs:comment "Documentation of USEC-001 9.4.1: what a BCF topic may be about. The platform reads the explicit rdfs:range of mont:isAbout below, not this union." ;
+    owl:equivalentClass [ a owl:Class ; owl:unionOf ( ifc:IfcElement ifc:IfcSpace ifc:IfcSystem ifc:IfcBuilding ibpdi:Building s223:Equipment ) ] .
+
+### Datatype properties (values on the node, keys = guideline property identifiers)
+
+<https://gaeco.ekkodale.com/ontology/mont/BcfTopicReference/Name> a owl:DatatypeProperty ;
+    rdfs:label "Name" ;
+    rdfs:comment "Display name: the server_assigned_id of the topic (InstanceNaming: identifier ends with /Name)." ;
+    rdfs:domain mont:BcfTopicReference .
+
+<https://gaeco.ekkodale.com/ontology/mont/BcfTopicReference/apiBaseUrl> a owl:DatatypeProperty ;
+    rdfs:label "API Base URL" ;
+    rdfs:comment "Base URL of the BCF API of the server holding the topic, e.g. https://bcf.example.com/bcf/3.0." ;
+    rdfs:domain mont:BcfTopicReference .
+
+<https://gaeco.ekkodale.com/ontology/mont/BcfTopicReference/bcfVersion> a owl:DatatypeProperty ;
+    rdfs:label "BCF Version" ;
+    rdfs:comment "BCF API version, 3.0." ;
+    rdfs:domain mont:BcfTopicReference .
+
+<https://gaeco.ekkodale.com/ontology/mont/BcfTopicReference/projectId> a owl:DatatypeProperty ;
+    rdfs:label "Project Id" ;
+    rdfs:comment "project_id of the BCF project (one per platform building)." ;
+    rdfs:domain mont:BcfTopicReference .
+
+<https://gaeco.ekkodale.com/ontology/mont/BcfTopicReference/topicGuid> a owl:DatatypeProperty ;
+    rdfs:label "Topic GUID" ;
+    rdfs:comment "guid of the BCF topic (RFC 4122). The node id is UUIDv5 over it." ;
+    rdfs:domain mont:BcfTopicReference .
+
+<https://gaeco.ekkodale.com/ontology/mont/BcfTopicReference/serverAssignedId> a owl:DatatypeProperty ;
+    rdfs:label "Server Assigned Id" ;
+    rdfs:comment "Human readable, project-unique id of the topic (server_assigned_id)." ;
+    rdfs:domain mont:BcfTopicReference .
+
+<https://gaeco.ekkodale.com/ontology/mont/BcfDocument/Name> a owl:DatatypeProperty ;
+    rdfs:label "Name" ;
+    rdfs:comment "Display name: the file name (InstanceNaming)." ;
+    rdfs:domain mont:BcfDocument .
+
+<https://gaeco.ekkodale.com/ontology/mont/BcfDocument/bucket> a owl:DatatypeProperty ;
+    rdfs:label "Bucket" ;
+    rdfs:comment "gaeco-s3 bucket of the file." ;
+    rdfs:domain mont:BcfDocument .
+
+<https://gaeco.ekkodale.com/ontology/mont/BcfDocument/objectKey> a owl:DatatypeProperty ;
+    rdfs:label "Object Key" ;
+    rdfs:comment "Object key of the file in the bucket." ;
+    rdfs:domain mont:BcfDocument .
+
+<https://gaeco.ekkodale.com/ontology/mont/BcfDocument/mediaType> a owl:DatatypeProperty ;
+    rdfs:label "Media Type" ;
+    rdfs:comment "Media type of the file." ;
+    rdfs:domain mont:BcfDocument .
+
+<https://gaeco.ekkodale.com/ontology/mont/BcfDocument/documentGuid> a owl:DatatypeProperty ;
+    rdfs:label "Document GUID" ;
+    rdfs:comment "guid of the document in the BCF Document Service (document_guid of the document reference)." ;
+    rdfs:domain mont:BcfDocument .
+
+### Object property
+# mont:isAbout is declared in mont.ttl; re-declared with the bcfMaint domains and ranges. Every target
+# class is listed (see the generator for why not owl:unionOf).
+mont:isAbout a owl:ObjectProperty ;
+    rdfs:label "is about" ;
+    rdfs:comment "Links a BCF topic reference to the element, space, system, building or 223P equipment it is about (USEC-001 9.4.1), and a BCF document to the maintenance activity it proves. To be treated as 'P129_is_about' of CIDOC CRM." ;
+    rdfs:domain mont:BcfTopicReference, mont:BcfDocument ;
+    rdfs:range maint:MaintenanceActivity,
+        s223:Actuator,
+        s223:AirHandlingUnit,
+        s223:Coil,
+        s223:CoolingCoil,
+        s223:Damper,
+        s223:ElectricityBreaker,
+        s223:Equipment,
+        s223:Fan,
+        s223:Filter,
+        s223:HeatingCoil,
+        s223:Humidifier,
+        s223:HumiditySensor,
+        s223:ParticulateSensor,
+        s223:PressureSensor,
+        s223:Pump,
+        s223:Sensor,
+        s223:TemperatureSensor,
+        s223:VariableFrequencyDrive,
+        ibpdi:Building,
+        ifc:IfcBuilding,
+        ifc:IfcElement,
+        ifc:IfcSpace,
+        ifc:IfcSystem .

@@ -17,16 +17,23 @@ Both are managed in the **Platform Config** module.
 
 ## Where the files come from
 
-They are exported from the **Guideline Editor**. This repository ships a ready-made pair for the
-IBPDI Real Estate Common Data Model — an international standard for building and real-estate
-information — in [`demodata/IBPDI/`](../../demodata/IBPDI):
+They are exported from the **Guideline Editor**. This repository ships standard models
+under [`demodata/models/`](../../demodata/models): IBPDI, Brick, IFC 4.3, and the links between them. This guide
+uses the IBPDI Real Estate Common Data Model — an international standard for building and
+real-estate information — in [`demodata/models/ibpdi/`](../../demodata/models/ibpdi):
 
 | File | Contains |
 | --- | --- |
 | `IBPDI.guideline` | The classifications and their properties (JSON) |
 | `IBPDI.ttl` | The permitted relationships (RDF Turtle) |
 
-Neither is meant to be written by hand.
+Neither is meant to be written by hand. The `.guideline` files are Git LFS objects; a file of about
+130 bytes means `git lfs pull` is missing.
+
+Once the platform installs model packages, it uploads these files itself. Until then an admin
+uploads them here, once, before the first import: without an ontology that declares a relationship,
+the event router refuses every relationship of that kind, and with it the whole batch of an import.
+`start-gaeco.bat` uploads all four packages on its own.
 
 ## Uploading the guideline
 

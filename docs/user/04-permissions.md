@@ -98,6 +98,16 @@ classifications you actually intend to use. For a property portfolio that is:
 You do not need to touch the other several hundred. A classification with no rights is invisible
 rather than broken.
 
+## Rights files
+
+**Export** writes the rights of one UseCase and user group into a file; **Import** sets them in
+another UseCase and group. The demo data uses this: `demodata/seed/demo-accessrights.json` grants
+write access on every property the demo graph uses.
+
+Rights decide data that modules write as well. A module writes through a UseCase, and the Event
+Router accepts a change only if the user groups of that UseCase together may write it; the plugin
+**Event Router** shows what it rejected and why.
+
 ## Filtering
 
 The **Read** and **Write** buttons narrow the list to classifications that have at least one property

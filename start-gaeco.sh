@@ -22,7 +22,10 @@
 #   5. Stop old stack (different project name) + clean up network
 #   6. Always pull the latest images, then start the stack
 #   7. Wait until ALL containers healthy + Keycloak realm reachable
-#   8. Optional: load demo data
+#   8. Upload the base models of demodata/models/, in one container that
+#      ends again (docker-compose-files/demodata.yml). With demo
+#      data a second run of the seed also sets up use case "Demo",
+#      rights, app assignments and the demo graph
 #   9. Open http://localhost:5000 in the browser
 # ============================================================
 
@@ -124,7 +127,7 @@ echo
 
 # === Step 2: Ask for clean start ===
 echo "WARNING: A clean start deletes ALL local data"
-echo "         (databases, MinIO, Keycloak users, ...)."
+echo "         (databases, Kafka topics, S3, Keycloak users, ...)."
 read -r -p "Clean start? Stop the stack and delete all volumes? (Y/N): " CLEAN
 CLEAN="${CLEAN:0:1}"
 echo
@@ -217,6 +220,8 @@ if [ "$DC_EXIT" -ne 0 ]; then
   echo "  - View logs:   docker compose logs <service>"
   echo "  - On \"network ... incorrect label\": run this script with clean start."
   echo "  - Missing an image? Check \"docker images\" and the registry login."
+  echo "  - On \"all predefined address pools have been fully subnetted\": Docker has no networks left;"
+  echo "    remove unused ones with \"docker network prune\" or leave apps out in docker-compose.yml."
   pause
   exit 1
 fi
@@ -235,11 +240,12 @@ HEALTH_TIMEOUT=0
 while :; do
   docker compose ps -a --format '{{.Service}}: {{.Status}}' > "$PS_FILE" 2>/dev/null
 
-  # (a) Hard errors -> abort immediately.
-  if grep -i -E 'unhealthy|Exited|Restarting' "$PS_FILE" >/dev/null 2>&1; then
+  # (a) Hard errors -> abort immediately. One-shot jobs that ended with "Exited (0)" are fine.
+  BAD=$(grep -i -E 'unhealthy|Exited|Restarting' "$PS_FILE" 2>/dev/null | grep -v 'Exited (0)')
+  if [ -n "$BAD" ]; then
     echo
     echo "ERROR: At least one container did not become healthy:"
-    grep -i -E 'unhealthy|Exited|Restarting' "$PS_FILE"
+    echo "$BAD"
     echo
     echo "Check logs: docker compose logs <service>"
     pause
@@ -308,27 +314,27 @@ fi
 echo "Success: Stack healthy and Keycloak realm '$KEYCLOAK_REALM' reachable."
 echo
 
-# === Step 8: Load demo data ===
+# === Step 8: Base models, demo data ===
+# "seed.py models" uploads the models of demodata/models/ (IBPDI, Brick, IFC 4.3, gaeco
+# links). Without their ontologies the event router refuses every relation, so it
+# always runs. It runs first also for the demo seed: the Kafka client app-demodata
+# of the seed is created when the AppOrchestrator reports the seed container, which
+# it does when a container ends, so the client exists from the second run on.
+# Running the seed again changes nothing.
+echo "Uploading the base models of demodata/models/ ..."
+if ! docker compose --profile demodata run --rm demodata-loader python -u seed.py models; then
+  echo
+  echo "WARN: The base models were not uploaded, see above. Without them the event"
+  echo "      router refuses every relation. Upload them again with:"
+  echo "      docker compose --profile demodata run --rm demodata-loader python -u seed.py models"
+fi
+echo
 if [ "$DEMO" = "Y" ] || [ "$DEMO" = "y" ]; then
-  if head -c 40 "demodata/IFC/ifc4_3.guideline" 2>/dev/null | grep -q "^version https://git-lfs.github.com/spec"; then
-    echo "WARN: Demo data files are Git LFS pointer stubs, not the actual content."
-    echo "      Install Git LFS (https://git-lfs.com/), then run \"git lfs pull\"."
-    echo "      Demo data will be skipped."
-  else
-    if command -v python3 >/dev/null 2>&1; then
-      PY=python3
-    elif command -v python >/dev/null 2>&1; then
-      PY=python
-    else
-      PY=""
-    fi
-    if [ -z "$PY" ]; then
-      echo "WARN: Python not found - demo data will be skipped."
-      echo "      Load later with:  python3 demodata/setup-demo-data.py"
-    else
-      echo "Loading demo data ..."
-      "$PY" demodata/setup-demo-data.py
-    fi
+  echo "Seeding the demo data (details: demodata/setup-demo-data.md) ..."
+  if ! docker compose --profile demodata run --rm demodata-loader; then
+    echo
+    echo "WARN: The demo seed failed, see above. Run it again with:"
+    echo "      docker compose --profile demodata run --rm demodata-loader"
   fi
   echo
 fi
@@ -336,14 +342,10 @@ fi
 # === Step 9: Open app in browser ===
 echo "Opening http://localhost:5000 in the browser ..."
 open_url "http://localhost:5000"
-
 echo
+echo "Log in to the Plugin Host with the demo user admin / admin."
+echo
+
 echo "Done."
-if [ "$CLEAN" = "Y" ] || [ "$CLEAN" = "y" ]; then
-  echo
-  echo "After a clean start, log in to the Plugin Host with the demo user:"
-  echo "    username: admin"
-  echo "    password: admin"
-fi
 pause
 exit 0

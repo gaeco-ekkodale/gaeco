@@ -1,0 +1,63 @@
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix mont: <https://gaeco.ekkodale.com/ontology/mont#> .
+@prefix ifc:  <https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/> .
+
+# AAS extension of the mont document ontology (ontology/mont.ttl, CIDOC CRM / CRMdig).
+# Upload as its own ontology next to mont.ttl: the InstanceService stores every ontology file
+# separately and expands domain x range per file, so this file adds exactly
+# AASResource -isAbout-> IfcElement without widening the thesis relations.
+# The subclasses of IfcElement (IfcDoor, IfcDoorDOOR, ...) follow from the rdfs:subClassOf chain of
+# the platform IFC ontology (IfcTTL, AB#9973); the InstanceService expands the range along it.
+
+<https://gaeco.ekkodale.com/ontology/mont-aas>
+    a owl:Ontology ;
+    rdfs:label "mont AAS extension" ;
+    rdfs:comment "Links Asset Administration Shells (held in BaSyx) to IFC building elements via CIDOC CRM P129 is about." ;
+    dcterms:publisher "ekkodale GmbH" .
+
+### Class
+mont:AASResource a rdfs:Class, owl:Class ;
+    rdfs:subClassOf mont:DigitalResource ;
+    rdfs:label "AAS Resource" ;
+    rdfs:comment "Represents an Asset Administration Shell (IDTA AAS V3) of a manufacturer product, held in the BaSyx AAS environment. The graph keeps only the link data (aasId, globalAssetId, endpoint, content hash), never the AAS content. A digital object in the sense of 'D1_Digital_Object' of CRMdig, therefore a mont:DigitalResource." .
+
+### Datatype properties (documentation only)
+# Values live on the node as guideline properties (ontology/mont-aas.guideline). rdfs:range is
+# intentionally omitted: the platform parser stores every property with an IRI domain AND range
+# as a graph relation, so xsd:string ranges would show up as bogus relations.
+
+mont:aasId a owl:DatatypeProperty ;
+    rdfs:label "AAS id" ;
+    rdfs:comment "Identifier (id) of the Asset Administration Shell in BaSyx." ;
+    rdfs:domain mont:AASResource .
+
+mont:globalAssetId a owl:DatatypeProperty ;
+    rdfs:label "global asset id" ;
+    rdfs:comment "globalAssetId of the asset the AAS describes (assetInformation.globalAssetId)." ;
+    rdfs:domain mont:AASResource .
+
+mont:aasEndpoint a owl:DatatypeProperty ;
+    rdfs:label "AAS endpoint" ;
+    rdfs:comment "URL of the shell in the BaSyx AAS repository (.../shells/{base64url(aasId)})." ;
+    rdfs:domain mont:AASResource .
+
+mont:idShort a owl:DatatypeProperty ;
+    rdfs:label "idShort" ;
+    rdfs:comment "idShort of the Asset Administration Shell." ;
+    rdfs:domain mont:AASResource .
+
+mont:contentHash a owl:DatatypeProperty ;
+    rdfs:label "content hash" ;
+    rdfs:comment "SHA-256 of the uploaded .aasx package, used to detect unchanged re-uploads." ;
+    rdfs:domain mont:AASResource .
+
+### Object property
+# mont:isAbout is declared in mont.ttl (thesis: DigitalResource/Area -> geometric place expressions).
+# Re-declared here with the AAS domain/range; the platform merges the relations of all ontologies.
+mont:isAbout a owl:ObjectProperty ;
+    rdfs:label "is about" ;
+    rdfs:comment "Links an Asset Administration Shell to what it describes. To be treated as 'P129_is_about' of CIDOC CRM. The range is the set of classifications that accept an AAS; the AASX service reads it from the ontology service, so a further ontology file can add targets (e.g. ASHRAE 223 equipment). Here: ifc:IfcElement and, through rdfs:subClassOf of the IFC ontology, every class below it." ;
+    rdfs:domain mont:AASResource ;
+    rdfs:range ifc:IfcElement .

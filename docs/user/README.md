@@ -15,15 +15,16 @@ the order is not a suggestion.
 
 ```
 open http://localhost:5000          # sign in as admin / admin
-Platform Config  → upload demodata/IBPDI/IBPDI.guideline and IBPDI.ttl
+Platform Config  → upload demodata/models/ibpdi/IBPDI.guideline and IBPDI.ttl
 UseCases         → create one, named after a task
 Access Rights    → pick the UseCase + a user group, grant Write on the
                    classifications you intend to use, then Save changes
 Instances        → pick the UseCase, + to create, click the canvas
 ```
 
-Or skip all of it and load the [demo data](../../demodata/setup-demo-data.md), then come back to
-understand what it did.
+Or skip the last step and load the [demo data](../../demodata/setup-demo-data.md): after the data
+model, a UseCase named `Demo` and the rights from `demodata/seed/demo-accessrights.json`, its loader
+writes a small portfolio into the graph.
 
 ## The idea in four sentences
 
@@ -42,6 +43,7 @@ is almost always a permission rather than a fault.
 | --- | --- |
 | Access Rights shows nothing, selectors disabled | The guideline has not finished propagating yet — wait and reload |
 | A classification is not offered when creating data | No **write** access for your group in this UseCase |
+| Data written by a module does not appear | The Event Router rejected it, e.g. the UseCase lacks write rights — see the plugin **Event Router** |
 | A field is missing from a form | That property is set to `None`, which hides rather than disables |
 | Two instances refuse to connect | The ontology does not permit that relationship, in that direction |
 | A signed-in user sees nothing at all | Their account is in no user group — see [adding a user](01-first-start.md#adding-a-user) |
@@ -50,8 +52,8 @@ is almost always a permission rather than a fault.
 ## Beyond this guide
 
 - [Repository README](../../README.md) — starting, stopping and configuring the stack
-- [Orientation](../orientation.md) — how the services fit together, and where to change what
-- [Demo data](../../demodata/setup-demo-data.md) — loading a complete example portfolio
+- [Orientation](../developer/orientation.md) — how the services fit together, and where to change what
+- [Demo data](../../demodata/setup-demo-data.md) — loading a small example portfolio
 
 ---
 

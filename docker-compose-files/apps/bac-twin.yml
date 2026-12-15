@@ -1,0 +1,129 @@
+# Copyright (c) 2025 Ekkodale GmbH. All rights reserved.
+#
+# This file is part of the gaeco platform system.
+#
+# Use of this file is governed by the terms of the license
+# in LICENSE.md at the root of this repository.
+# Unauthorized copying, modification, distribution, or use of this file,
+# via any medium, is strictly prohibited except as expressly permitted
+# under that license.
+
+# =============================================================================
+# APP: BACtwin — BACnet data points (AMEV BACtwin BAS) linked to buildings, storeys, spaces
+# and elements of the graph (+ MFE client "BACtwin" and the viewer "BACnet")
+# -----------------------------------------------------------------------------
+# Reads the graph of its use cases and writes into its inbox
+# ekkodale.gaeco.graph.inbox.app-bac-twin. The PlatformConfig Server creates its client
+# app-bac-twin in local mode, with the secret PLATFORMCONFIG_LOCAL_CLIENT_SECRET. Changing the
+# operator specifications needs the client role admin of app-bac-twin.
+# =============================================================================
+services:
+  bac-twin-postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${BACTWIN_POSTGRES_PASSWORD}
+      POSTGRES_USER: bactwin
+      POSTGRES_DB: bactwin
+    ports:
+      - "127.0.0.1:${BACTWIN_POSTGRES_PORT}:5432"
+    volumes:
+      - type: bind
+        source: ${VOLUME_BASE_PATH}/bac-twin/postgres/
+        target: /var/lib/postgresql
+        bind:
+          create_host_path: true
+    networks:
+      - bactwin-internal
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-h", "127.0.0.1", "-d", "bactwin", "-U", "bactwin"]
+      interval: 10s
+      timeout: 5s
+      retries: 50
+      start_period: 30s
+
+  bac-twin-server:
+    image: ${IMAGE_REGISTRY}/bac-twin-server:${BACTWIN_SERVER_TAG}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${BACTWIN_SERVER_PORT}:80"
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT}
+      # Kafka login with the client app-bac-twin.
+      KEYCLOAK_CLIENT_ID: app-bac-twin
+      KEYCLOAK_CLIENT_SECRET: ${PLATFORMCONFIG_LOCAL_CLIENT_SECRET}
+      DOTNET_gcServer: "0"
+      DOTNET_GCConserveMemory: "5"
+      DOTNET_GCHeapHardLimit: "0x20000000"
+      DOTNET_TieredPGO: "0"
+      MALLOC_ARENA_MAX: "2"
+      Database__Host: bac-twin-postgres
+      Database__Port: 5432
+      Database__Name: bactwin
+      Database__User: bactwin
+      Database__Password: ${BACTWIN_POSTGRES_PASSWORD}
+      Keycloak__ServerUrl: ${KEYCLOAK_BACKEND_URL}
+      Keycloak__Realm: ${KEYCLOAK_REALM}
+      Keycloak__Authority: ${KEYCLOAK_BROWSER_URL}/realms/${KEYCLOAK_REALM}
+      Kafka__Address: ${KAFKA_ADDRESS}
+      Kafka__TokenEndpoint: ${KEYCLOAK_BACKEND_URL}/realms/${KEYCLOAK_REALM}/protocol/openid-connect/token
+    depends_on:
+      bac-twin-postgres:
+        condition: service_healthy
+      gaeco-broker:
+        condition: service_healthy
+    networks:
+      - bactwin-internal
+      - gaeco-network
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/80 && echo -e 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && cat <&3 | grep -q '200 OK'"]
+      interval: 10s
+      timeout: 5s
+      retries: 50
+    labels:
+      app.client: "app-bac-twin"
+      app.client.secret: ${PLATFORMCONFIG_LOCAL_CLIENT_SECRET}
+      app.client.kafka: "true"
+      app.client.inbox: "true"
+      app.client.role.admin: "Darf Betreibervorgaben ändern"
+
+  bac-twin-client:
+    image: ${IMAGE_REGISTRY}/bac-twin-client:${BACTWIN_CLIENT_TAG}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${BACTWIN_CLIENT_PORT}:80"
+    environment:
+      VITE_API_URL: http://localhost:${BACTWIN_SERVER_PORT}
+      VITE_BACTWIN_PATH: ${BACTWIN_MOUNT_ROUTE}
+    networks:
+      - gaeco-network
+    labels:
+      app.client: "app-bac-twin"
+      app.mfe.displayName: "BACtwin"
+      app.mfe.description: "BACnet-Datenpunkte nach AMEV BACtwin an Gebäude, Geschosse, Räume und Bauteile des Gebäudegraphen hängen"
+      app.mfe.iconPath: "/bactwin.svg"
+      app.mfe.entrypointPath: "/assets/remoteEntry.js"
+      app.mfe.exposedModule: "BactwinApp"
+      app.mfe.route: "${BACTWIN_MOUNT_ROUTE}"
+
+  # Viewer "BACnet": the data points of the selected building object, same image as the app.
+  bac-twin-viewer:
+    image: ${IMAGE_REGISTRY}/bac-twin-client:${BACTWIN_CLIENT_TAG}
+    restart: unless-stopped
+    environment:
+      VITE_API_URL: http://localhost:${BACTWIN_SERVER_PORT}
+      VITE_BACTWIN_PATH: ${BACTWIN_MOUNT_ROUTE}
+    networks:
+      - gaeco-network
+    labels:
+      app.client: "app-bac-twin"
+      app.mfe.entrypointPath: "/assets/remoteEntry.js"
+      app.mfe.exposedModule: "BactwinViewer"
+      app.mfe.viewer.title: "BACnet"
+      app.mfe.viewer.classifications: "https://identifier.buildingsmart.org/uri/buildingsmart/ifc/*,https://gaeco.ekkodale.com/ontology/mont#BACtwinDataPoint"
+      app.mfe.viewer.indicator: "incoming:https://gaeco.ekkodale.com/ontology/mont#isAbout"
+
+networks:
+  bactwin-internal:
+  gaeco-network:
+    name: gaeco-local

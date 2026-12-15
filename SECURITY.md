@@ -177,8 +177,13 @@ Anlage 1 of `LICENSE.md`.
   mapping to a database container - `expose:` keeps it on the internal network,
   `ports:` puts it on the host. Back it up: restoring is the only answer to
   ransomware that always works.
-- **MinIO.** Rotate the root access key, give each service its own key, and keep
-  buckets private. Object storage left public is the classic way documents leak.
+- **S3 object storage (SeaweedFS).** Rotate the admin access key, give each
+  service its own identity, and keep buckets private. Only the S3 API (port
+  `8333`) belongs on the network the services share. The filer, master, volume
+  and gRPC ports have no authentication - gRPC even lets anyone create S3
+  identities - so keep them on an internal network and never route them to a
+  public hostname. The admin console is optional; leave it out if you do not
+  need it. Object storage left public is the classic way documents leak.
 - **Kafka.** Keep brokers on the internal network with authentication enabled. An
   unauthenticated broker is a read and write channel into every service. The same
   goes for the Kafka UI container: it reads every topic and belongs nowhere near a

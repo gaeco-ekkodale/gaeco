@@ -1,0 +1,108 @@
+# Copyright (c) 2025 Ekkodale GmbH. All rights reserved.
+#
+# This file is part of the gaeco platform system.
+#
+# Use of this file is governed by the terms of the license
+# in LICENSE.md at the root of this repository.
+# Unauthorized copying, modification, distribution, or use of this file,
+# via any medium, is strictly prohibited except as expressly permitted
+# under that license.
+
+# =============================================================================
+# Event Router — keeps the one graph of the platform (+ MFE client)
+# -----------------------------------------------------------------------------
+# Reads every app's inbox (ekkodale.gaeco.graph.inbox.<name>), checks each change
+# against the rights of its use case and writes the state topic of every use case
+# (ekkodale.gaeco.graph.public.<useCaseId>.current). The plugin "Event Router"
+# shows batches, rejections and conflicts.
+# =============================================================================
+services:
+  eventrouter-postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${EVENTROUTER_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${EVENTROUTER_POSTGRES_PASSWORD}
+      POSTGRES_DB: ${EVENTROUTER_POSTGRES_DATABASE}
+    ports:
+      - "127.0.0.1:${EVENTROUTER_POSTGRES_PORT}:5432"
+    volumes:
+      - type: bind
+        source: ${VOLUME_BASE_PATH}/eventrouter/postgres
+        target: /var/lib/postgresql
+    networks:
+      - eventrouter-internal
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-h", "127.0.0.1", "-d", "${EVENTROUTER_POSTGRES_DATABASE}", "-U", "${EVENTROUTER_POSTGRES_USER}"]
+      start_period: 5m
+      start_interval: 2s
+      interval: 5m
+      timeout: 5s
+      retries: 3
+
+  eventrouter-server:
+    image: ${IMAGE_REGISTRY}/event-router-server:${EVENTROUTER_SERVER_TAG}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${EVENTROUTER_SERVER_PORT}:80"
+    environment:
+      Postgres__Host: eventrouter-postgres
+      Postgres__Port: 5432
+      # The router's own database in the same server; the router creates it at the start.
+      Postgres__Database: eventrouter_v3
+      Postgres__User: ${EVENTROUTER_POSTGRES_USER}
+      Postgres__Password: ${EVENTROUTER_POSTGRES_PASSWORD}
+      # Kafka login with the client core-event-router.
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_EVENTROUTER_CLIENT_ID}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_EVENTROUTER_CLIENT_SECRET}
+      Kafka__Address: ${KAFKA_ADDRESS}
+      Kafka__TokenEndpoint: ${KEYCLOAK_BACKEND_URL}/realms/${KEYCLOAK_REALM}/protocol/openid-connect/token
+      # The bearer tokens of the debug API, for admins of the router's client. The browser reaches
+      # Keycloak at another address than the container; the tokens name that one as issuer.
+      Keycloak__ServerUrl: ${KEYCLOAK_BACKEND_URL}
+      Keycloak__PublicUrl: ${KEYCLOAK_BROWSER_URL}
+      Keycloak__Realm: ${KEYCLOAK_REALM}
+    depends_on:
+      eventrouter-postgres:
+        condition: service_healthy
+      keycloak-server:
+        condition: service_healthy
+      gaeco-broker:
+        condition: service_healthy
+    networks:
+      - eventrouter-internal
+      - gaeco-network
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/80 && echo -e 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && cat <&3 | grep -q '200 OK'"]
+      start_period: 5m
+      start_interval: 2s
+      interval: 5m
+      timeout: 5s
+      retries: 3
+    labels:
+      app.client: "core-event-router"
+      app.client.kafka: "true"
+      app.client.role.admin: "Darf den Event Router untersuchen, Konflikte lösen und Testereignisse senden"
+
+  eventrouter-client:
+    image: ${IMAGE_REGISTRY}/event-router-client:${EVENTROUTER_CLIENT_TAG}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${EVENTROUTER_CLIENT_PORT}:80"
+    environment:
+      VITE_API_URL: http://localhost:${EVENTROUTER_SERVER_PORT}
+    networks:
+      - gaeco-network
+    labels:
+      app.client: "core-event-router"
+      app.mfe.displayName: "Event Router"
+      app.mfe.description: "What the event router decided about the graph claims of every module"
+      app.mfe.iconPath: "/eventrouter.svg"
+      app.mfe.entrypointPath: "/assets/remoteEntry.js"
+      app.mfe.exposedModule: "App"
+      app.mfe.route: "${EVENTROUTER_MOUNT_ROUTE}"
+
+networks:
+  eventrouter-internal:
+  gaeco-network:
+    name: gaeco-local

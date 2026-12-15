@@ -1,0 +1,145 @@
+# Copyright (c) 2025 Ekkodale GmbH. All rights reserved.
+#
+# This file is part of the gaeco platform system.
+#
+# Use of this file is governed by the terms of the license
+# in LICENSE.md at the root of this repository.
+# Unauthorized copying, modification, distribution, or use of this file,
+# via any medium, is strictly prohibited except as expressly permitted
+# under that license.
+
+# =============================================================================
+# APP: bcfMaint — BCF server (BCF API 3.0, OpenCDE Foundation 1.1) for maintenance requests
+# on buildings, spaces and elements of the graph (+ MFE client "bcfMaint" and the viewer "Tickets")
+# -----------------------------------------------------------------------------
+# Reads the graph of its use cases and writes into its inbox
+# ekkodale.gaeco.graph.inbox.app-bcf-maint; snapshots and documents go to S3 (bucket bcfmaint).
+# The PlatformConfig Server creates its client app-bcf-maint in local mode, with the secret
+# PLATFORMCONFIG_LOCAL_CLIENT_SECRET. Roles: bcf-operator, bcf-provider, bcf-reporter; without
+# one a user gets BCFMAINT_DEFAULT_ROLE. External BCF programs need the public Keycloak client
+# app-bcf-maint-bcf-client, which is not created here.
+# =============================================================================
+services:
+  bcf-maint-postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${BCFMAINT_POSTGRES_PASSWORD}
+      POSTGRES_USER: bcfmaint
+      POSTGRES_DB: bcfmaint
+    ports:
+      - "127.0.0.1:${BCFMAINT_POSTGRES_PORT}:5432"
+    volumes:
+      - type: bind
+        source: ${VOLUME_BASE_PATH}/bcf-maint/postgres/
+        target: /var/lib/postgresql
+        bind:
+          create_host_path: true
+    networks:
+      - bcfmaint-internal
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-h", "127.0.0.1", "-d", "bcfmaint", "-U", "bcfmaint"]
+      start_period: 5m
+      start_interval: 2s
+      interval: 5m
+      timeout: 5s
+      retries: 3
+
+  bcf-maint-server:
+    image: ${IMAGE_REGISTRY}/bcf-maint-server:${BCFMAINT_SERVER_TAG}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${BCFMAINT_SERVER_PORT}:80"
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT}
+      DOTNET_gcServer: 0
+      DOTNET_GCConserveMemory: 5
+      DOTNET_TieredPGO: 0
+      MALLOC_ARENA_MAX: 2
+      Database__Host: bcf-maint-postgres
+      Database__Port: 5432
+      Database__Name: bcfmaint
+      Database__User: bcfmaint
+      Database__Password: ${BCFMAINT_POSTGRES_PASSWORD}
+      # Kafka login with the client app-bcf-maint.
+      KEYCLOAK_CLIENT_ID: app-bcf-maint
+      KEYCLOAK_CLIENT_SECRET: ${PLATFORMCONFIG_LOCAL_CLIENT_SECRET}
+      Keycloak__ServerUrl: ${KEYCLOAK_BACKEND_URL}
+      Keycloak__Realm: ${KEYCLOAK_REALM}
+      Keycloak__Authority: ${KEYCLOAK_BROWSER_URL}/realms/${KEYCLOAK_REALM}
+      Kafka__Address: ${KAFKA_ADDRESS}
+      Kafka__TokenEndpoint: ${KEYCLOAK_BACKEND_URL}/realms/${KEYCLOAK_REALM}/protocol/openid-connect/token
+      ObjectStorage__ServiceUrl: ${S3_ADDRESS}
+      # S3 address in the presigned download URLs (the host is part of the signature).
+      ObjectStorage__PublicUrl: ${BCFMAINT_S3_PUBLIC_ADDRESS}
+      ObjectStorage__AccessKey: ${S3_ACCESS_KEY}
+      ObjectStorage__SecretKey: ${S3_SECRET_KEY}
+      # api_base_url of the versions service and the link nodes.
+      Bcf__PublicBaseUrl: http://localhost:${BCFMAINT_SERVER_PORT}
+      Bcf__DefaultRole: ${BCFMAINT_DEFAULT_ROLE}
+      # Who writes IfcTask + IfcProjectOrder on acceptance: BcfMaint or MaintenanceApp.
+      Maintenance__OrderWriter: ${BCFMAINT_ORDER_WRITER}
+    depends_on:
+      bcf-maint-postgres:
+        condition: service_healthy
+      gaeco-broker:
+        condition: service_healthy
+    networks:
+      - bcfmaint-internal
+      - gaeco-network
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/80 && echo -e 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && cat <&3 | grep -q '200 OK'"]
+      start_period: 5m
+      start_interval: 2s
+      interval: 5m
+      timeout: 5s
+      retries: 3
+    labels:
+      app.client: "app-bcf-maint"
+      app.client.secret: ${PLATFORMCONFIG_LOCAL_CLIENT_SECRET}
+      app.client.kafka: "true"
+      app.client.inbox: "true"
+      app.client.role.bcf-operator: "Betreiber: Anfragen annehmen, ablehnen und schließen"
+      app.client.role.bcf-provider: "Dienstleister: Anfragen bearbeiten und die Durchführung mit Nachweis melden"
+      app.client.role.bcf-reporter: "Melder: Störungen und Anfragen melden"
+
+  bcf-maint-client:
+    image: ${IMAGE_REGISTRY}/bcf-maint-client:${BCFMAINT_CLIENT_TAG}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${BCFMAINT_CLIENT_PORT}:80"
+    environment:
+      VITE_API_URL: http://localhost:${BCFMAINT_SERVER_PORT}
+      VITE_BCFMAINT_PATH: ${BCFMAINT_MOUNT_ROUTE}
+    networks:
+      - gaeco-network
+    labels:
+      app.client: "app-bcf-maint"
+      app.mfe.displayName: "bcfMaint"
+      app.mfe.description: "Wartungsanfragen als BCF-Topics am Gebäudegraph: Störungen melden, annehmen, Durchführung mit Nachweis zurückmelden"
+      app.mfe.iconPath: "/bcfmaint.svg"
+      app.mfe.entrypointPath: "/assets/remoteEntry.js"
+      app.mfe.exposedModule: "BcfMaintApp"
+      app.mfe.route: "${BCFMAINT_MOUNT_ROUTE}"
+
+  # Viewer "Tickets": the requests of the selected element, space, system or building, and a
+  # fault report on it. Same image as the app.
+  bcf-maint-viewer:
+    image: ${IMAGE_REGISTRY}/bcf-maint-client:${BCFMAINT_CLIENT_TAG}
+    restart: unless-stopped
+    environment:
+      VITE_API_URL: http://localhost:${BCFMAINT_SERVER_PORT}
+      VITE_BCFMAINT_PATH: ${BCFMAINT_MOUNT_ROUTE}
+    networks:
+      - gaeco-network
+    labels:
+      app.client: "app-bcf-maint"
+      app.mfe.entrypointPath: "/assets/remoteEntry.js"
+      app.mfe.exposedModule: "BcfMaintViewer"
+      app.mfe.viewer.title: "Tickets"
+      app.mfe.viewer.classifications: "https://identifier.buildingsmart.org/uri/buildingsmart/ifc/*,https://ibpdi.org/ontology/2.0/Building,http://data.ashrae.org/standard223#*"
+
+networks:
+  bcfmaint-internal:
+  gaeco-network:
+    name: gaeco-local

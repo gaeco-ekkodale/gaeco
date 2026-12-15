@@ -1,0 +1,157 @@
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix mont: <https://gaeco.ekkodale.com/ontology/mont#> .
+@prefix ifc:  <https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/> .
+@prefix s223: <http://data.ashrae.org/standard223#> .
+@prefix ibpdi: <https://ibpdi.org/ontology/2.0/> .
+@prefix maint: <https://spec.industrialontologies.org/ontology/maintenance/Maintenance/> .
+@prefix core: <https://spec.industrialontologies.org/ontology/core/Core/> .
+@prefix bfo:  <http://purl.obolibrary.org/obo/> .
+@prefix blink: <https://gaeco.ekkodale.com/ontology/blink#> .
+@prefix gaeco: <https://gaeco.ekkodale.com/ontology/> .
+
+<https://gaeco.ekkodale.com/ontology/blink-maintenance>
+    a owl:Ontology ;
+    rdfs:label "BLINK maintenance (bcfMaint)" ;
+    rdfs:comment "The part of the BLINK maintenance model bcfMaint writes: IOF Maintenance 202601 for the executed maintenance, failure events and states; BLINK glue relations between BCF request, IfcTask order and IOF activity; IFC typing of order and element. Domains and ranges list classes explicitly for the relation check of the InstanceService." ;
+    dcterms:source <https://spec.industrialontologies.org/portal/release/202601/maintenance.html> ;
+    dcterms:publisher "ekkodale GmbH" .
+
+### IOF Maintenance 202601 / IOF Core (MIT) - the classes bcfMaint uses
+
+maint:MaintenanceActivity a owl:Class ; rdfs:label "Maintenance Activity" ;
+    rdfs:comment "A maintenance process that happened (BFO process). Written when a request is reported done; actual time = report time (USEC-001 9.5)." .
+maint:FailureEvent a owl:Class ; rdfs:label "Failure Event" ;
+    rdfs:comment "The event of a failure, written automatically for a fault request (BR-10)." .
+maint:MaintenanceState a owl:Class ; rdfs:label "Maintenance State" .
+maint:FailedState a owl:Class ; rdfs:subClassOf maint:MaintenanceState ; rdfs:label "Failed State" .
+maint:DegradedState a owl:Class ; rdfs:subClassOf maint:MaintenanceState ; rdfs:label "Degraded State" .
+maint:OperatingState a owl:Class ; rdfs:subClassOf maint:MaintenanceState ; rdfs:label "Operating State" .
+maint:MaintenanceWorkOrderRecord a owl:Class ; rdfs:label "Maintenance Work Order Record" .
+core:MaintainableMaterialItem a owl:Class ; rdfs:label "Maintainable Material Item" .
+
+### IFC typing (BLINK proposals, USEC-001 2.6): class-level, so a node keeps one classification.
+ifc:IfcProjectOrderMAINTENANCEWORKORDER rdfs:subClassOf maint:MaintenanceWorkOrderRecord .
+ifc:IfcTaskMAINTENANCE rdfs:subClassOf ifc:IfcTask .
+ifc:IfcElement rdfs:subClassOf core:MaintainableMaterialItem .
+
+### Datatype properties of the IOF nodes (guideline blink-maintenance)
+<https://gaeco.ekkodale.com/ontology/blink/FailureEvent/Name> a owl:DatatypeProperty ; rdfs:label "Name" ; rdfs:domain maint:FailureEvent .
+<https://gaeco.ekkodale.com/ontology/blink/FailureEvent/occurredAt> a owl:DatatypeProperty ; rdfs:label "occurred at" ;
+    rdfs:comment "Time of the fault report (ISO 8601 UTC)." ; rdfs:domain maint:FailureEvent .
+<https://gaeco.ekkodale.com/ontology/blink/MaintenanceState/Name> a owl:DatatypeProperty ; rdfs:label "Name" ;
+    rdfs:domain maint:FailedState, maint:DegradedState, maint:OperatingState .
+<https://gaeco.ekkodale.com/ontology/blink/MaintenanceActivity/Name> a owl:DatatypeProperty ; rdfs:label "Name" ; rdfs:domain maint:MaintenanceActivity .
+<https://gaeco.ekkodale.com/ontology/blink/MaintenanceActivity/occurredAt> a owl:DatatypeProperty ; rdfs:label "occurred at" ;
+    rdfs:comment "Actual time of the maintenance = time of the done report (USEC-001 9.5, NOTE-014 O3)." ; rdfs:domain maint:MaintenanceActivity .
+
+### Object properties
+
+maint:hasMaintenanceState a owl:ObjectProperty ;
+    rdfs:label "has maintenance state" ;
+    rdfs:domain s223:Actuator,
+        s223:AirHandlingUnit,
+        s223:Coil,
+        s223:CoolingCoil,
+        s223:Damper,
+        s223:ElectricityBreaker,
+        s223:Equipment,
+        s223:Fan,
+        s223:Filter,
+        s223:HeatingCoil,
+        s223:Humidifier,
+        s223:HumiditySensor,
+        s223:ParticulateSensor,
+        s223:PressureSensor,
+        s223:Pump,
+        s223:Sensor,
+        s223:TemperatureSensor,
+        s223:VariableFrequencyDrive,
+        ibpdi:Building,
+        ifc:IfcBuilding,
+        ifc:IfcElement,
+        ifc:IfcSpace,
+        ifc:IfcSystem ;
+    rdfs:range maint:FailedState, maint:DegradedState, maint:OperatingState .
+
+maint:initiates a owl:ObjectProperty ;
+    rdfs:label "initiates" ;
+    rdfs:comment "A failure event initiates the failed/degraded state; a maintenance activity the operating state (NOTE-014 O5)." ;
+    rdfs:domain maint:FailureEvent, maint:MaintenanceActivity ;
+    rdfs:range maint:FailedState, maint:DegradedState, maint:OperatingState .
+
+bfo:BFO_0000057 a owl:ObjectProperty ;
+    rdfs:label "has participant" ;
+    rdfs:comment "BFO: the failure event / maintenance activity has the maintained object as participant." ;
+    rdfs:domain maint:FailureEvent, maint:MaintenanceActivity ;
+    rdfs:range s223:Actuator,
+        s223:AirHandlingUnit,
+        s223:Coil,
+        s223:CoolingCoil,
+        s223:Damper,
+        s223:ElectricityBreaker,
+        s223:Equipment,
+        s223:Fan,
+        s223:Filter,
+        s223:HeatingCoil,
+        s223:Humidifier,
+        s223:HumiditySensor,
+        s223:ParticulateSensor,
+        s223:PressureSensor,
+        s223:Pump,
+        s223:Sensor,
+        s223:TemperatureSensor,
+        s223:VariableFrequencyDrive,
+        ibpdi:Building,
+        ifc:IfcBuilding,
+        ifc:IfcElement,
+        ifc:IfcSpace,
+        ifc:IfcSystem .
+
+blink:requests a owl:ObjectProperty ;
+    rdfs:label "requests" ;
+    rdfs:comment "BLINK: the BCF request (link node) requests the maintenance order (IfcTask) created on acceptance (USEC-001 BR-03)." ;
+    rdfs:domain mont:BcfTopicReference ;
+    rdfs:range ifc:IfcTaskMAINTENANCE .
+
+blink:realizedBy a owl:ObjectProperty ;
+    rdfs:label "realized by" ;
+    rdfs:comment "BLINK: the planned task is realized by the executed maintenance activity (NOTE-014 O6, USEC-001 BR-08)." ;
+    rdfs:domain ifc:IfcTaskMAINTENANCE ;
+    rdfs:range maint:MaintenanceActivity .
+
+gaeco:hasAssignedElement a owl:ObjectProperty ;
+    rdfs:label "has assigned element" ;
+    rdfs:comment "IfcRelAssignsToProduct (IfcTTL scheduling domain), re-declared for the maintenance task and every bcfMaint target." ;
+    rdfs:domain ifc:IfcTaskMAINTENANCE ;
+    rdfs:range s223:Actuator,
+        s223:AirHandlingUnit,
+        s223:Coil,
+        s223:CoolingCoil,
+        s223:Damper,
+        s223:ElectricityBreaker,
+        s223:Equipment,
+        s223:Fan,
+        s223:Filter,
+        s223:HeatingCoil,
+        s223:Humidifier,
+        s223:HumiditySensor,
+        s223:ParticulateSensor,
+        s223:PressureSensor,
+        s223:Pump,
+        s223:Sensor,
+        s223:TemperatureSensor,
+        s223:VariableFrequencyDrive,
+        ibpdi:Building,
+        ifc:IfcBuilding,
+        ifc:IfcElement,
+        ifc:IfcSpace,
+        ifc:IfcSystem .
+
+gaeco:hasProjectOrderAssignment a owl:ObjectProperty ;
+    rdfs:label "has project order assignment" ;
+    rdfs:comment "IfcRelAssignsToControl: the IfcProjectOrder (maintenance work order) controls the IfcTask. To move into the IfcTTL scheduling templates." ;
+    rdfs:domain ifc:IfcProjectOrderMAINTENANCEWORKORDER ;
+    rdfs:range ifc:IfcTaskMAINTENANCE .

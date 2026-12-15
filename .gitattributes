@@ -1,2 +1,10 @@
-# Demo data guideline exports are large binaries — keep them out of git history.
+# Guideline exports (demodata/models/) are large binaries — keep them out of git history.
 *.guideline filter=lfs diff=lfs merge=lfs -text
+
+# IFC sample models (RoomBooking, IFC-Importer, ESG tests) — large binaries, LFS as well.
+*.ifc filter=lfs diff=lfs merge=lfs -text
+*.IFC filter=lfs diff=lfs merge=lfs -text
+*.ifczip filter=lfs diff=lfs merge=lfs -text
+
+# cmd.exe runs batch files with LF-only line endings unreliably; keep them CRLF.
+*.bat text eol=crlf
